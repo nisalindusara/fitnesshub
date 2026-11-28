@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Sep 22, 2026 at 09:26 PM
+-- Generation Time: Nov 28, 2026 at 04:58 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -26,6 +26,52 @@ USE `fitnesshub_db`;
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `attendance`
+--
+
+DROP TABLE IF EXISTS `attendance`;
+CREATE TABLE `attendance` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `class_id` int(11) DEFAULT NULL,
+  `check_in_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `check_out_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `classes`
+--
+
+DROP TABLE IF EXISTS `classes`;
+CREATE TABLE `classes` (
+  `id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `description` text DEFAULT NULL,
+  `instructor_id` int(11) NOT NULL,
+  `status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `class_enrollments`
+--
+
+DROP TABLE IF EXISTS `class_enrollments`;
+CREATE TABLE `class_enrollments` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `class_id` int(11) NOT NULL,
+  `status` enum('ACTIVE','CANCELLED') NOT NULL DEFAULT 'ACTIVE',
+  `enrolled_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `class_payments`
 --
 
@@ -33,6 +79,155 @@ DROP TABLE IF EXISTS `class_payments`;
 CREATE TABLE `class_payments` (
   `payment_id` int(11) NOT NULL,
   `class_fee_id` int(11) NOT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `class_sessions`
+--
+
+DROP TABLE IF EXISTS `class_sessions`;
+CREATE TABLE `class_sessions` (
+  `id` int(11) NOT NULL,
+  `class_id` int(11) NOT NULL,
+  `session_date` date NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `status` enum('SCHEDULED','CANCELLED','COMPLETED') NOT NULL DEFAULT 'SCHEDULED',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `exercises`
+--
+
+DROP TABLE IF EXISTS `exercises`;
+CREATE TABLE `exercises` (
+  `id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `muscle_group` varchar(30) NOT NULL,
+  `equipment` varchar(30) NOT NULL,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `instructor_clients`
+--
+
+DROP TABLE IF EXISTS `instructor_clients`;
+CREATE TABLE `instructor_clients` (
+  `id` int(11) NOT NULL,
+  `instructor_id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `client_type` enum('1-on-1','group') NOT NULL DEFAULT '1-on-1',
+  `status` enum('active','paused') NOT NULL DEFAULT 'active',
+  `flag_title` varchar(100) DEFAULT NULL,
+  `flag_note` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `leave_requests`
+--
+
+DROP TABLE IF EXISTS `leave_requests`;
+CREATE TABLE `leave_requests` (
+  `id` int(11) NOT NULL,
+  `instructor_id` int(11) NOT NULL,
+  `leave_type` enum('planned','immediate') NOT NULL,
+  `reason` varchar(255) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `status` enum('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
+  `submitted_at` datetime NOT NULL DEFAULT current_timestamp(),
+  `decided_by` int(11) DEFAULT NULL,
+  `decided_at` datetime DEFAULT NULL,
+  `cancelled_by` int(11) DEFAULT NULL,
+  `cancelled_at` datetime DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `leave_request_sessions`
+--
+
+DROP TABLE IF EXISTS `leave_request_sessions`;
+CREATE TABLE `leave_request_sessions` (
+  `id` int(11) NOT NULL,
+  `leave_request_id` int(11) NOT NULL,
+  `work_session_id` int(11) DEFAULT NULL,
+  `session_date` date NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `session_type` varchar(30) NOT NULL,
+  `notes` varchar(500) DEFAULT NULL,
+  `original_instructor_id` int(11) NOT NULL,
+  `replacement_instructor_id` int(11) DEFAULT NULL,
+  `outcome` enum('replaced','cancelled','kept','reverted','restored') NOT NULL,
+  `outcome_note` varchar(255) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `meal_logs`
+--
+
+DROP TABLE IF EXISTS `meal_logs`;
+CREATE TABLE `meal_logs` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `meal_item_id` int(11) NOT NULL,
+  `log_date` date NOT NULL,
+  `completed_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `meal_plan_items`
+--
+
+DROP TABLE IF EXISTS `meal_plan_items`;
+CREATE TABLE `meal_plan_items` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `instructor_id` int(11) DEFAULT NULL,
+  `day_of_week` tinyint(3) UNSIGNED NOT NULL,
+  `meal_type` enum('breakfast','lunch','dinner','snack','pre_workout','post_workout') NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `calories` smallint(5) UNSIGNED DEFAULT NULL,
+  `protein_g` smallint(5) UNSIGNED DEFAULT NULL,
+  `sort_order` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `meal_plan_requests`
+--
+
+DROP TABLE IF EXISTS `meal_plan_requests`;
+CREATE TABLE `meal_plan_requests` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `instructor_id` int(11) NOT NULL,
+  `goal` varchar(100) NOT NULL,
+  `notes` varchar(500) DEFAULT NULL,
+  `status` enum('pending','completed') NOT NULL DEFAULT 'pending',
+  `requested_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `completed_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -50,6 +245,42 @@ CREATE TABLE `membership_payments` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `membership_plans`
+--
+
+DROP TABLE IF EXISTS `membership_plans`;
+CREATE TABLE `membership_plans` (
+  `plan_id` int(11) NOT NULL,
+  `plan_name` varchar(100) NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `duration_days` int(11) NOT NULL,
+  `price` decimal(10,2) NOT NULL,
+  `included_pt_sessions` int(11) NOT NULL DEFAULT 0,
+  `status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `messages`
+--
+
+DROP TABLE IF EXISTS `messages`;
+CREATE TABLE `messages` (
+  `id` int(11) NOT NULL,
+  `sender_id` int(11) NOT NULL,
+  `receiver_id` int(11) NOT NULL,
+  `message` text NOT NULL,
+  `is_read` tinyint(1) NOT NULL DEFAULT 0,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NULL DEFAULT NULL,
+  `deleted_at` timestamp NULL DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `orders`
 --
 
@@ -62,6 +293,7 @@ CREATE TABLE `orders` (
   `guest_phone` varchar(20) DEFAULT NULL,
   `placed_by` int(11) NOT NULL,
   `shipping_method_id` int(11) DEFAULT NULL,
+  `channel` enum('in_store','online') NOT NULL DEFAULT 'online',
   `shipping_cost` decimal(10,2) NOT NULL DEFAULT 0.00,
   `subtotal` decimal(10,2) NOT NULL,
   `discount_amount` decimal(10,2) NOT NULL DEFAULT 0.00,
@@ -179,7 +411,6 @@ CREATE TABLE `product_categories` (
   `id` int(11) NOT NULL,
   `name` varchar(100) NOT NULL,
   `description` varchar(255) DEFAULT NULL,
-  `is_active` tinyint(1) NOT NULL DEFAULT 1,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -303,9 +534,157 @@ CREATE TABLE `users` (
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `user_memberships`
+--
+
+DROP TABLE IF EXISTS `user_memberships`;
+CREATE TABLE `user_memberships` (
+  `id` int(11) NOT NULL,
+  `user_id` int(11) NOT NULL,
+  `plan_id` int(11) NOT NULL,
+  `start_date` date NOT NULL,
+  `end_date` date NOT NULL,
+  `status` enum('ACTIVE','EXPIRED','CANCELLED') NOT NULL DEFAULT 'ACTIVE',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `workout_logs`
+--
+
+DROP TABLE IF EXISTS `workout_logs`;
+CREATE TABLE `workout_logs` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `plan_exercise_id` int(11) NOT NULL,
+  `log_date` date NOT NULL,
+  `completed_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `workout_plans`
+--
+
+DROP TABLE IF EXISTS `workout_plans`;
+CREATE TABLE `workout_plans` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `instructor_id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `goal` varchar(50) NOT NULL,
+  `duration_weeks` tinyint(3) UNSIGNED NOT NULL,
+  `start_date` date NOT NULL,
+  `sessions_per_week` tinyint(3) UNSIGNED NOT NULL,
+  `difficulty` enum('beginner','intermediate','advanced') NOT NULL DEFAULT 'beginner',
+  `status` enum('draft','published','archived') NOT NULL DEFAULT 'draft',
+  `published_at` datetime DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `workout_plan_days`
+--
+
+DROP TABLE IF EXISTS `workout_plan_days`;
+CREATE TABLE `workout_plan_days` (
+  `id` int(11) NOT NULL,
+  `plan_id` int(11) NOT NULL,
+  `day_of_week` tinyint(3) UNSIGNED NOT NULL,
+  `focus` varchar(50) DEFAULT NULL,
+  `note` varchar(500) DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `workout_plan_exercises`
+--
+
+DROP TABLE IF EXISTS `workout_plan_exercises`;
+CREATE TABLE `workout_plan_exercises` (
+  `id` int(11) NOT NULL,
+  `plan_day_id` int(11) NOT NULL,
+  `exercise_id` int(11) NOT NULL,
+  `sort_order` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
+  `sets` tinyint(3) UNSIGNED NOT NULL,
+  `reps` smallint(5) UNSIGNED NOT NULL,
+  `load_text` varchar(20) DEFAULT NULL,
+  `rest_seconds` smallint(5) UNSIGNED NOT NULL DEFAULT 60,
+  `superset_group` tinyint(3) UNSIGNED DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `work_sessions`
+--
+
+DROP TABLE IF EXISTS `work_sessions`;
+CREATE TABLE `work_sessions` (
+  `id` int(11) NOT NULL,
+  `instructor_id` int(11) NOT NULL,
+  `session_type` varchar(30) NOT NULL,
+  `session_date` date NOT NULL,
+  `start_time` time NOT NULL,
+  `end_time` time NOT NULL,
+  `notes` varchar(500) DEFAULT NULL,
+  `series_id` int(11) DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `work_session_series`
+--
+
+DROP TABLE IF EXISTS `work_session_series`;
+CREATE TABLE `work_session_series` (
+  `id` int(11) NOT NULL,
+  `frequency` enum('daily','weekly','monthly') NOT NULL,
+  `weekdays` varchar(20) DEFAULT NULL COMMENT 'Weekly only: ISO weekdays, e.g. 1,3,5 = Mon, Wed, Fri',
+  `repeat_until` date NOT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 --
 -- Indexes for dumped tables
 --
+
+--
+-- Indexes for table `attendance`
+--
+ALTER TABLE `attendance`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_attendance_class` (`class_id`);
+
+--
+-- Indexes for table `classes`
+--
+ALTER TABLE `classes`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_classes_instructor` (`instructor_id`);
+
+--
+-- Indexes for table `class_enrollments`
+--
+ALTER TABLE `class_enrollments`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_class_enrollments_user` (`user_id`),
+  ADD KEY `fk_class_enrollments_class` (`class_id`);
 
 --
 -- Indexes for table `class_payments`
@@ -315,11 +694,92 @@ ALTER TABLE `class_payments`
   ADD KEY `class_fee_id` (`class_fee_id`);
 
 --
+-- Indexes for table `class_sessions`
+--
+ALTER TABLE `class_sessions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_class_sessions_class` (`class_id`);
+
+--
+-- Indexes for table `exercises`
+--
+ALTER TABLE `exercises`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_exercises_name` (`name`),
+  ADD KEY `idx_exercises_muscle` (`muscle_group`);
+
+--
+-- Indexes for table `instructor_clients`
+--
+ALTER TABLE `instructor_clients`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_instructor_member` (`instructor_id`,`member_id`),
+  ADD KEY `fk_ic_member` (`member_id`);
+
+--
+-- Indexes for table `leave_requests`
+--
+ALTER TABLE `leave_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_lr_status` (`status`,`start_date`),
+  ADD KEY `idx_lr_instructor_dates` (`instructor_id`,`start_date`,`end_date`),
+  ADD KEY `fk_lr_decided_by` (`decided_by`),
+  ADD KEY `fk_lr_cancelled_by` (`cancelled_by`);
+
+--
+-- Indexes for table `leave_request_sessions`
+--
+ALTER TABLE `leave_request_sessions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_lrs_request` (`leave_request_id`,`session_date`,`start_time`),
+  ADD KEY `fk_lrs_work_session` (`work_session_id`),
+  ADD KEY `fk_lrs_original` (`original_instructor_id`),
+  ADD KEY `fk_lrs_replacement` (`replacement_instructor_id`);
+
+--
+-- Indexes for table `meal_logs`
+--
+ALTER TABLE `meal_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_meal_log_member_item_date` (`member_id`,`meal_item_id`,`log_date`),
+  ADD KEY `fk_ml_meal_item` (`meal_item_id`);
+
+--
+-- Indexes for table `meal_plan_items`
+--
+ALTER TABLE `meal_plan_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_mpi_member_day` (`member_id`,`day_of_week`,`sort_order`),
+  ADD KEY `fk_mpi_instructor` (`instructor_id`);
+
+--
+-- Indexes for table `meal_plan_requests`
+--
+ALTER TABLE `meal_plan_requests`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_mpr_instructor_status` (`instructor_id`,`status`,`requested_at`),
+  ADD KEY `fk_mpr_member` (`member_id`);
+
+--
 -- Indexes for table `membership_payments`
 --
 ALTER TABLE `membership_payments`
   ADD PRIMARY KEY (`payment_id`),
   ADD KEY `membership_fee_id` (`membership_fee_id`);
+
+--
+-- Indexes for table `membership_plans`
+--
+ALTER TABLE `membership_plans`
+  ADD PRIMARY KEY (`plan_id`);
+
+--
+-- Indexes for table `messages`
+--
+ALTER TABLE `messages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_msg_thread` (`sender_id`,`receiver_id`,`created_at`),
+  ADD KEY `idx_msg_inbox` (`receiver_id`,`is_read`);
 
 --
 -- Indexes for table `orders`
@@ -442,8 +902,142 @@ ALTER TABLE `users`
   ADD KEY `fk_users_role` (`role_id`);
 
 --
+-- Indexes for table `user_memberships`
+--
+ALTER TABLE `user_memberships`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_user_memberships_user` (`user_id`),
+  ADD KEY `fk_user_memberships_plan` (`plan_id`);
+
+--
+-- Indexes for table `workout_logs`
+--
+ALTER TABLE `workout_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_log_member_exercise_date` (`member_id`,`plan_exercise_id`,`log_date`),
+  ADD KEY `fk_wl_plan_exercise` (`plan_exercise_id`);
+
+--
+-- Indexes for table `workout_plans`
+--
+ALTER TABLE `workout_plans`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_wp_member_status` (`member_id`,`status`),
+  ADD KEY `fk_wp_instructor` (`instructor_id`);
+
+--
+-- Indexes for table `workout_plan_days`
+--
+ALTER TABLE `workout_plan_days`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_plan_day` (`plan_id`,`day_of_week`);
+
+--
+-- Indexes for table `workout_plan_exercises`
+--
+ALTER TABLE `workout_plan_exercises`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_wpe_day_order` (`plan_day_id`,`sort_order`),
+  ADD KEY `fk_wpe_exercise` (`exercise_id`);
+
+--
+-- Indexes for table `work_sessions`
+--
+ALTER TABLE `work_sessions`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_ws_date` (`session_date`,`start_time`),
+  ADD KEY `idx_ws_instructor_date` (`instructor_id`,`session_date`),
+  ADD KEY `fk_ws_series` (`series_id`),
+  ADD KEY `fk_ws_created_by` (`created_by`);
+
+--
+-- Indexes for table `work_session_series`
+--
+ALTER TABLE `work_session_series`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `fk_wss_created_by` (`created_by`);
+
+--
 -- AUTO_INCREMENT for dumped tables
 --
+
+--
+-- AUTO_INCREMENT for table `attendance`
+--
+ALTER TABLE `attendance`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `classes`
+--
+ALTER TABLE `classes`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `class_enrollments`
+--
+ALTER TABLE `class_enrollments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `class_sessions`
+--
+ALTER TABLE `class_sessions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `exercises`
+--
+ALTER TABLE `exercises`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `instructor_clients`
+--
+ALTER TABLE `instructor_clients`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `leave_requests`
+--
+ALTER TABLE `leave_requests`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `leave_request_sessions`
+--
+ALTER TABLE `leave_request_sessions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `meal_logs`
+--
+ALTER TABLE `meal_logs`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `meal_plan_items`
+--
+ALTER TABLE `meal_plan_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `meal_plan_requests`
+--
+ALTER TABLE `meal_plan_requests`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `membership_plans`
+--
+ALTER TABLE `membership_plans`
+  MODIFY `plan_id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `messages`
+--
+ALTER TABLE `messages`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
 -- AUTO_INCREMENT for table `orders`
@@ -518,8 +1112,69 @@ ALTER TABLE `users`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `user_memberships`
+--
+ALTER TABLE `user_memberships`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `workout_logs`
+--
+ALTER TABLE `workout_logs`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `workout_plans`
+--
+ALTER TABLE `workout_plans`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `workout_plan_days`
+--
+ALTER TABLE `workout_plan_days`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `workout_plan_exercises`
+--
+ALTER TABLE `workout_plan_exercises`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `work_sessions`
+--
+ALTER TABLE `work_sessions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `work_session_series`
+--
+ALTER TABLE `work_session_series`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- Constraints for dumped tables
 --
+
+--
+-- Constraints for table `attendance`
+--
+ALTER TABLE `attendance`
+  ADD CONSTRAINT `fk_attendance_class` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`);
+
+--
+-- Constraints for table `classes`
+--
+ALTER TABLE `classes`
+  ADD CONSTRAINT `fk_classes_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`);
+
+--
+-- Constraints for table `class_enrollments`
+--
+ALTER TABLE `class_enrollments`
+  ADD CONSTRAINT `fk_class_enrollments_class` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`),
+  ADD CONSTRAINT `fk_class_enrollments_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
 -- Constraints for table `class_payments`
@@ -528,10 +1183,68 @@ ALTER TABLE `class_payments`
   ADD CONSTRAINT `fk_class_payments_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `class_sessions`
+--
+ALTER TABLE `class_sessions`
+  ADD CONSTRAINT `fk_class_sessions_class` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`);
+
+--
+-- Constraints for table `instructor_clients`
+--
+ALTER TABLE `instructor_clients`
+  ADD CONSTRAINT `fk_ic_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_ic_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `leave_requests`
+--
+ALTER TABLE `leave_requests`
+  ADD CONSTRAINT `fk_lr_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_lr_decided_by` FOREIGN KEY (`decided_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_lr_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `leave_request_sessions`
+--
+ALTER TABLE `leave_request_sessions`
+  ADD CONSTRAINT `fk_lrs_original` FOREIGN KEY (`original_instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_lrs_replacement` FOREIGN KEY (`replacement_instructor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_lrs_request` FOREIGN KEY (`leave_request_id`) REFERENCES `leave_requests` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_lrs_work_session` FOREIGN KEY (`work_session_id`) REFERENCES `work_sessions` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `meal_logs`
+--
+ALTER TABLE `meal_logs`
+  ADD CONSTRAINT `fk_ml_meal_item` FOREIGN KEY (`meal_item_id`) REFERENCES `meal_plan_items` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_ml_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `meal_plan_items`
+--
+ALTER TABLE `meal_plan_items`
+  ADD CONSTRAINT `fk_mpi_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_mpi_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `meal_plan_requests`
+--
+ALTER TABLE `meal_plan_requests`
+  ADD CONSTRAINT `fk_mpr_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_mpr_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
 -- Constraints for table `membership_payments`
 --
 ALTER TABLE `membership_payments`
   ADD CONSTRAINT `fk_membership_payments_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `messages`
+--
+ALTER TABLE `messages`
+  ADD CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_msg_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `orders`
@@ -612,340 +1325,53 @@ ALTER TABLE `staff_profiles`
 ALTER TABLE `users`
   ADD CONSTRAINT `fk_users_role` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`);
 
--- --------------------------------------------------------
--- Daily plan module: exercise library, instructor ↔ client assignments,
--- workout plans (draft / published / archived) and member workout logs.
--- Tables are self-contained (keys and constraints inline) and are created
--- after `users` so the foreign keys resolve.
--- --------------------------------------------------------
-
-DROP TABLE IF EXISTS `workout_logs`;
-DROP TABLE IF EXISTS `workout_plan_exercises`;
-DROP TABLE IF EXISTS `workout_plan_days`;
-DROP TABLE IF EXISTS `workout_plans`;
-DROP TABLE IF EXISTS `instructor_clients`;
-DROP TABLE IF EXISTS `exercises`;
+--
+-- Constraints for table `user_memberships`
+--
+ALTER TABLE `user_memberships`
+  ADD CONSTRAINT `fk_user_memberships_plan` FOREIGN KEY (`plan_id`) REFERENCES `membership_plans` (`plan_id`),
+  ADD CONSTRAINT `fk_user_memberships_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`);
 
 --
--- Table structure for table `exercises` (the instructor's exercise library)
+-- Constraints for table `workout_logs`
 --
-CREATE TABLE `exercises` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `name` varchar(100) NOT NULL,
-  `muscle_group` varchar(30) NOT NULL,
-  `equipment` varchar(30) NOT NULL,
-  `is_active` tinyint(1) NOT NULL DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_exercises_name` (`name`),
-  KEY `idx_exercises_muscle` (`muscle_group`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+ALTER TABLE `workout_logs`
+  ADD CONSTRAINT `fk_wl_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_wl_plan_exercise` FOREIGN KEY (`plan_exercise_id`) REFERENCES `workout_plan_exercises` (`id`) ON DELETE CASCADE;
 
 --
--- Table structure for table `instructor_clients` (members assigned to an instructor)
+-- Constraints for table `workout_plans`
 --
-CREATE TABLE `instructor_clients` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `instructor_id` int(11) NOT NULL,
-  `member_id` int(11) NOT NULL,
-  `client_type` enum('1-on-1','group') NOT NULL DEFAULT '1-on-1',
-  `status` enum('active','paused') NOT NULL DEFAULT 'active',
-  `flag_title` varchar(100) DEFAULT NULL,
-  `flag_note` varchar(255) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_instructor_member` (`instructor_id`,`member_id`),
-  KEY `fk_ic_member` (`member_id`),
-  CONSTRAINT `fk_ic_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ic_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+ALTER TABLE `workout_plans`
+  ADD CONSTRAINT `fk_wp_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`),
+  ADD CONSTRAINT `fk_wp_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
--- Table structure for table `workout_plans`
--- A member has at most one draft and one published plan; older published
--- versions are kept as 'archived' so workout logs and "copy last week" survive.
+-- Constraints for table `workout_plan_days`
 --
-CREATE TABLE `workout_plans` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `member_id` int(11) NOT NULL,
-  `instructor_id` int(11) NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `goal` varchar(50) NOT NULL,
-  `duration_weeks` tinyint(3) UNSIGNED NOT NULL,
-  `start_date` date NOT NULL,
-  `sessions_per_week` tinyint(3) UNSIGNED NOT NULL,
-  `difficulty` enum('beginner','intermediate','advanced') NOT NULL DEFAULT 'beginner',
-  `status` enum('draft','published','archived') NOT NULL DEFAULT 'draft',
-  `published_at` datetime DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `idx_wp_member_status` (`member_id`,`status`),
-  KEY `fk_wp_instructor` (`instructor_id`),
-  CONSTRAINT `fk_wp_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_wp_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+ALTER TABLE `workout_plan_days`
+  ADD CONSTRAINT `fk_wpd_plan` FOREIGN KEY (`plan_id`) REFERENCES `workout_plans` (`id`) ON DELETE CASCADE;
 
 --
--- Table structure for table `workout_plan_days` (1 = Monday … 7 = Sunday)
+-- Constraints for table `workout_plan_exercises`
 --
-CREATE TABLE `workout_plan_days` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `plan_id` int(11) NOT NULL,
-  `day_of_week` tinyint(3) UNSIGNED NOT NULL,
-  `focus` varchar(50) DEFAULT NULL,
-  `note` varchar(500) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_plan_day` (`plan_id`,`day_of_week`),
-  CONSTRAINT `fk_wpd_plan` FOREIGN KEY (`plan_id`) REFERENCES `workout_plans` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+ALTER TABLE `workout_plan_exercises`
+  ADD CONSTRAINT `fk_wpe_day` FOREIGN KEY (`plan_day_id`) REFERENCES `workout_plan_days` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_wpe_exercise` FOREIGN KEY (`exercise_id`) REFERENCES `exercises` (`id`);
 
 --
--- Table structure for table `workout_plan_exercises`
--- Rows sharing a superset_group within a day are performed back to back.
+-- Constraints for table `work_sessions`
 --
-CREATE TABLE `workout_plan_exercises` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `plan_day_id` int(11) NOT NULL,
-  `exercise_id` int(11) NOT NULL,
-  `sort_order` smallint(5) UNSIGNED NOT NULL DEFAULT 0,
-  `sets` tinyint(3) UNSIGNED NOT NULL,
-  `reps` smallint(5) UNSIGNED NOT NULL,
-  `load_text` varchar(20) DEFAULT NULL,
-  `rest_seconds` smallint(5) UNSIGNED NOT NULL DEFAULT 60,
-  `superset_group` tinyint(3) UNSIGNED DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_wpe_day_order` (`plan_day_id`,`sort_order`),
-  KEY `fk_wpe_exercise` (`exercise_id`),
-  CONSTRAINT `fk_wpe_day` FOREIGN KEY (`plan_day_id`) REFERENCES `workout_plan_days` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_wpe_exercise` FOREIGN KEY (`exercise_id`) REFERENCES `exercises` (`id`)
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+ALTER TABLE `work_sessions`
+  ADD CONSTRAINT `fk_ws_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_ws_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_ws_series` FOREIGN KEY (`series_id`) REFERENCES `work_session_series` (`id`) ON DELETE SET NULL;
 
 --
--- Table structure for table `workout_logs` (a member ticking off an exercise on a date)
+-- Constraints for table `work_session_series`
 --
-CREATE TABLE `workout_logs` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `member_id` int(11) NOT NULL,
-  `plan_exercise_id` int(11) NOT NULL,
-  `log_date` date NOT NULL,
-  `completed_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_log_member_exercise_date` (`member_id`,`plan_exercise_id`,`log_date`),
-  KEY `fk_wl_plan_exercise` (`plan_exercise_id`),
-  CONSTRAINT `fk_wl_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_wl_plan_exercise` FOREIGN KEY (`plan_exercise_id`) REFERENCES `workout_plan_exercises` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
--- Daily plan module: meal plans. One weekly meal plan per member
--- (day 1 = Mon … 7 = Sun). Each meal of a day has a few options; the member
--- picks the one they ate, which is logged in `meal_logs`.
--- --------------------------------------------------------
-
-DROP TABLE IF EXISTS `meal_plan_requests`;
-DROP TABLE IF EXISTS `meal_logs`;
-DROP TABLE IF EXISTS `meal_plan_items`;
-
---
--- Table structure for table `meal_plan_items` (one option for one meal on one weekday of a member's meal plan)
---
-CREATE TABLE `meal_plan_items` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `member_id` int(11) NOT NULL,
-  `instructor_id` int(11) DEFAULT NULL,
-  `day_of_week` tinyint(3) UNSIGNED NOT NULL,
-  `meal_type` enum('breakfast','lunch','dinner','pre_workout','post_workout') NOT NULL,
-  `name` varchar(100) NOT NULL,
-  `description` varchar(255) DEFAULT NULL,
-  `calories` smallint(5) UNSIGNED DEFAULT NULL,
-  `protein_g` smallint(5) UNSIGNED DEFAULT NULL,
-  `sort_order` tinyint(3) UNSIGNED NOT NULL DEFAULT 1,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `idx_mpi_member_day` (`member_id`,`day_of_week`,`sort_order`),
-  KEY `fk_mpi_instructor` (`instructor_id`),
-  CONSTRAINT `fk_mpi_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_mpi_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Table structure for table `meal_logs` (the option a member picked for a meal on a date)
---
-CREATE TABLE `meal_logs` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `member_id` int(11) NOT NULL,
-  `meal_item_id` int(11) NOT NULL,
-  `log_date` date NOT NULL,
-  `completed_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  UNIQUE KEY `uq_meal_log_member_item_date` (`member_id`,`meal_item_id`,`log_date`),
-  KEY `fk_ml_meal_item` (`meal_item_id`),
-  CONSTRAINT `fk_ml_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ml_meal_item` FOREIGN KEY (`meal_item_id`) REFERENCES `meal_plan_items` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Table structure for table `meal_plan_requests` (a member asking a specific instructor for a meal plan)
--- The instructor doesn't have to be the member's assigned instructor. Completing a
--- request writes the plan into `meal_plan_items`.
---
-CREATE TABLE `meal_plan_requests` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `member_id` int(11) NOT NULL,
-  `instructor_id` int(11) NOT NULL,
-  `goal` varchar(100) NOT NULL,
-  `notes` varchar(500) DEFAULT NULL,
-  `status` enum('pending','completed') NOT NULL DEFAULT 'pending',
-  `requested_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `completed_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_mpr_instructor_status` (`instructor_id`,`status`,`requested_at`),
-  KEY `fk_mpr_member` (`member_id`),
-  CONSTRAINT `fk_mpr_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_mpr_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
--- Work schedule module: instructor sessions an admin puts on the calendar.
--- A repeating session is stored as one row per date, linked to the series
--- that holds its repeat rule.
--- --------------------------------------------------------
-
-DROP TABLE IF EXISTS `leave_request_sessions`;
-DROP TABLE IF EXISTS `leave_requests`;
-DROP TABLE IF EXISTS `work_sessions`;
-DROP TABLE IF EXISTS `work_session_series`;
-
---
--- Table structure for table `work_session_series` (the repeat rule shared by a set of sessions)
---
-CREATE TABLE `work_session_series` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `frequency` enum('daily','weekly','monthly') NOT NULL,
-  `weekdays` varchar(20) DEFAULT NULL COMMENT 'Weekly only: ISO weekdays, e.g. 1,3,5 = Mon, Wed, Fri',
-  `repeat_until` date NOT NULL,
-  `created_by` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `fk_wss_created_by` (`created_by`),
-  CONSTRAINT `fk_wss_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Table structure for table `work_sessions` (one instructor session on one date)
---
-CREATE TABLE `work_sessions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `instructor_id` int(11) NOT NULL,
-  `session_type` varchar(30) NOT NULL,
-  `session_date` date NOT NULL,
-  `start_time` time NOT NULL,
-  `end_time` time NOT NULL,
-  `notes` varchar(500) DEFAULT NULL,
-  `series_id` int(11) DEFAULT NULL,
-  `created_by` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
-  PRIMARY KEY (`id`),
-  KEY `idx_ws_date` (`session_date`,`start_time`),
-  KEY `idx_ws_instructor_date` (`instructor_id`,`session_date`),
-  KEY `fk_ws_series` (`series_id`),
-  KEY `fk_ws_created_by` (`created_by`),
-  CONSTRAINT `fk_ws_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_ws_series` FOREIGN KEY (`series_id`) REFERENCES `work_session_series` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_ws_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
--- Work schedule module: instructor leave requests. A manager approves or
--- rejects each request; approving reassigns or cancels the instructor's
--- sessions in that period, and the outcome for every session is recorded.
--- --------------------------------------------------------
-
-DROP TABLE IF EXISTS `leave_request_sessions`;
-DROP TABLE IF EXISTS `leave_requests`;
-
---
--- Table structure for table `leave_requests` (a planned or immediate leave request from an instructor)
---
-CREATE TABLE `leave_requests` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `instructor_id` int(11) NOT NULL,
-  `leave_type` enum('planned','immediate') NOT NULL,
-  `reason` varchar(255) NOT NULL,
-  `start_date` date NOT NULL,
-  `end_date` date NOT NULL,
-  `status` enum('pending','approved','rejected','cancelled') NOT NULL DEFAULT 'pending',
-  `submitted_at` datetime NOT NULL DEFAULT current_timestamp(),
-  `decided_by` int(11) DEFAULT NULL,
-  `decided_at` datetime DEFAULT NULL,
-  `cancelled_by` int(11) DEFAULT NULL,
-  `cancelled_at` datetime DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_lr_status` (`status`,`start_date`),
-  KEY `idx_lr_instructor_dates` (`instructor_id`,`start_date`,`end_date`),
-  KEY `fk_lr_decided_by` (`decided_by`),
-  KEY `fk_lr_cancelled_by` (`cancelled_by`),
-  CONSTRAINT `fk_lr_instructor` FOREIGN KEY (`instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_lr_decided_by` FOREIGN KEY (`decided_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_lr_cancelled_by` FOREIGN KEY (`cancelled_by`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
---
--- Table structure for table `leave_request_sessions` (what happened to each session a processed leave affected)
--- The session details are copied here because a cancelled session is removed from `work_sessions`.
---
-CREATE TABLE `leave_request_sessions` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `leave_request_id` int(11) NOT NULL,
-  `work_session_id` int(11) DEFAULT NULL,
-  `session_date` date NOT NULL,
-  `start_time` time NOT NULL,
-  `end_time` time NOT NULL,
-  `session_type` varchar(30) NOT NULL,
-  `notes` varchar(500) DEFAULT NULL,
-  `original_instructor_id` int(11) NOT NULL,
-  `replacement_instructor_id` int(11) DEFAULT NULL,
-  `outcome` enum('replaced','cancelled','kept','reverted','restored') NOT NULL,
-  `outcome_note` varchar(255) DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_lrs_request` (`leave_request_id`,`session_date`,`start_time`),
-  KEY `fk_lrs_work_session` (`work_session_id`),
-  KEY `fk_lrs_original` (`original_instructor_id`),
-  KEY `fk_lrs_replacement` (`replacement_instructor_id`),
-  CONSTRAINT `fk_lrs_request` FOREIGN KEY (`leave_request_id`) REFERENCES `leave_requests` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_lrs_work_session` FOREIGN KEY (`work_session_id`) REFERENCES `work_sessions` (`id`) ON DELETE SET NULL,
-  CONSTRAINT `fk_lrs_original` FOREIGN KEY (`original_instructor_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_lrs_replacement` FOREIGN KEY (`replacement_instructor_id`) REFERENCES `users` (`id`) ON DELETE SET NULL
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
--- --------------------------------------------------------
--- Communication module: one-to-one messages between an instructor and a member.
--- Deleting a message sets `deleted_at` (soft delete); only the sender can delete.
--- --------------------------------------------------------
-
-DROP TABLE IF EXISTS `messages`;
-
---
--- Table structure for table `messages`
---
-CREATE TABLE `messages` (
-  `id` int(11) NOT NULL AUTO_INCREMENT,
-  `sender_id` int(11) NOT NULL,
-  `receiver_id` int(11) NOT NULL,
-  `message` text NOT NULL,
-  `is_read` tinyint(1) NOT NULL DEFAULT 0,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
-  `updated_at` timestamp NULL DEFAULT NULL,
-  `deleted_at` timestamp NULL DEFAULT NULL,
-  PRIMARY KEY (`id`),
-  KEY `idx_msg_thread` (`sender_id`,`receiver_id`,`created_at`),
-  KEY `idx_msg_inbox` (`receiver_id`,`is_read`),
-  CONSTRAINT `fk_msg_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
-) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
-
+ALTER TABLE `work_session_series`
+  ADD CONSTRAINT `fk_wss_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
