@@ -2039,6 +2039,547 @@ ALTER TABLE `work_sessions`
 --
 ALTER TABLE `work_session_series`
   ADD CONSTRAINT `fk_wss_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+-- ========================================================================
+-- FitnessHub: completion of the database
+-- ------------------------------------------------------------------------
+-- Everything above this line is an unchanged copy of
+-- database/fitnesshub_db.sql (exported 2026-11-28 17:02).
+--
+-- This section brings the database in line with the ER diagram
+-- (database/ERdiagrams.drawio):
+--   Part 1  Changes to existing tables
+--   Part 2  The 9 missing tables
+--   Part 3  Sample data (existing tables)
+--   Part 4  Sample data (new tables)
+--   Part 5  Foreign keys
+--
+-- Import into an EMPTY `fitnesshub_db` database.
+-- Code that must change to match is listed in code-updates.md.
+-- ========================================================================
+
+-- ------------------------------------------------------------------------
+-- Part 1: Changes to existing tables
+-- ------------------------------------------------------------------------
+
+-- users: account status and last-update time (ER diagram)
+ALTER TABLE `users`
+  ADD COLUMN `status` enum('active','inactive','suspended') NOT NULL DEFAULT 'active' AFTER `role_id`,
+  ADD COLUMN `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp() AFTER `created_at`;
+
+UPDATE `users` SET `updated_at` = `created_at`;
+
+-- staff_profiles: role is kept only on users.role_id (E2)
+-- !! StaffProfile::create() still inserts role_id. See code-updates.md, section 2.
+ALTER TABLE `staff_profiles`
+  DROP FOREIGN KEY `staff_profiles_ibfk_2`;
+ALTER TABLE `staff_profiles`
+  DROP KEY `role_id`,
+  DROP COLUMN `role_id`,
+  ADD UNIQUE KEY `uq_staff_employee_id` (`employee_id`);
+
+-- classes: capacity and fee (ER diagram)
+ALTER TABLE `classes`
+  ADD COLUMN `capacity` smallint(5) UNSIGNED NOT NULL DEFAULT 20 AFTER `instructor_id`,
+  ADD COLUMN `fee` decimal(10,2) NOT NULL DEFAULT 0.00 AFTER `capacity`;
+
+-- class_sessions: optional link to the instructor's work session (C1).
+-- session_date / start_time / end_time stay, because the check-in code reads them.
+ALTER TABLE `class_sessions`
+  ADD COLUMN `work_session_id` int(11) DEFAULT NULL AFTER `class_id`,
+  ADD KEY `fk_class_sessions_work_session` (`work_session_id`);
+
+-- attendance: class_id replaced by class_session_id, plus method and recorded_by (B2)
+-- !! Attendance check-in code still uses class_id. See code-updates.md, section 1.
+ALTER TABLE `attendance`
+  DROP FOREIGN KEY `fk_attendance_class`;
+ALTER TABLE `attendance`
+  DROP KEY `fk_attendance_class`,
+  DROP COLUMN `class_id`,
+  ADD COLUMN `class_session_id` int(11) DEFAULT NULL AFTER `user_id`,
+  ADD COLUMN `method` enum('manual','qr_scan') NOT NULL DEFAULT 'manual' AFTER `class_session_id`,
+  ADD COLUMN `recorded_by` int(11) DEFAULT NULL AFTER `method`,
+  ADD KEY `fk_attendance_class_session` (`class_session_id`),
+  ADD KEY `fk_attendance_recorded_by` (`recorded_by`),
+  ADD KEY `idx_attendance_user_open` (`user_id`,`check_out_at`);
+
+-- payments: payer, online gateway and verification details (ER diagram)
+ALTER TABLE `payments`
+  ADD COLUMN `payer_id` int(11) DEFAULT NULL AFTER `verification_status`,
+  ADD COLUMN `gateway` varchar(30) DEFAULT NULL AFTER `recorded_by`,
+  ADD COLUMN `gateway_reference` varchar(100) DEFAULT NULL AFTER `gateway`,
+  ADD COLUMN `verified_by` int(11) DEFAULT NULL AFTER `gateway_reference`,
+  ADD COLUMN `verified_at` timestamp NULL DEFAULT NULL AFTER `verified_by`,
+  ADD KEY `fk_payments_payer` (`payer_id`),
+  ADD KEY `fk_payments_verified_by` (`verified_by`);
+
+-- orders: delivery address (ER diagram). cancelled_at / cancelled_reason stay (F1).
+ALTER TABLE `orders`
+  ADD COLUMN `delivery_name` varchar(100) DEFAULT NULL AFTER `channel`,
+  ADD COLUMN `delivery_phone` varchar(20) DEFAULT NULL AFTER `delivery_name`,
+  ADD COLUMN `delivery_address_line1` varchar(150) DEFAULT NULL AFTER `delivery_phone`,
+  ADD COLUMN `delivery_address_line2` varchar(150) DEFAULT NULL AFTER `delivery_address_line1`,
+  ADD COLUMN `delivery_city` varchar(80) DEFAULT NULL AFTER `delivery_address_line2`,
+  ADD COLUMN `delivery_postal_code` varchar(10) DEFAULT NULL AFTER `delivery_city`;
+
+-- order_status_history: optional note per status change (ER diagram)
+ALTER TABLE `order_status_history`
+  ADD COLUMN `note` varchar(255) DEFAULT NULL AFTER `changed_by`;
+
+-- ------------------------------------------------------------------------
+-- Part 2: The 9 missing tables
+-- ------------------------------------------------------------------------
+
+-- Member-only details, one row per member (users.role_id IS NULL)
+CREATE TABLE `member_profiles` (
+  `user_id` int(11) NOT NULL,
+  `member_code` varchar(20) NOT NULL,
+  `date_of_birth` date DEFAULT NULL,
+  `gender` enum('male','female','other','prefer_not_to_say') DEFAULT NULL,
+  `emergency_contact_name` varchar(100) DEFAULT NULL,
+  `emergency_contact_phone` varchar(20) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `qr_version` smallint(5) UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Increase to invalidate the old QR code',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`user_id`),
+  UNIQUE KEY `uq_member_code` (`member_code`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Sidebar menu entries. parent_id NULL = top level; route NULL = group heading.
+CREATE TABLE `nav_items` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `parent_id` int(11) DEFAULT NULL,
+  `audience` enum('staff','member') NOT NULL,
+  `label` varchar(100) NOT NULL,
+  `icon` varchar(50) DEFAULT NULL,
+  `route` varchar(150) DEFAULT NULL,
+  `permission_id` int(11) DEFAULT NULL COMMENT 'NULL = visible to everyone in the audience',
+  `sort_order` smallint(5) UNSIGNED NOT NULL DEFAULT 1,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1,
+  PRIMARY KEY (`id`),
+  KEY `idx_nav_parent_order` (`parent_id`,`sort_order`),
+  KEY `idx_nav_audience` (`audience`,`is_active`),
+  KEY `fk_nav_permission` (`permission_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Personal training bookings, each on an instructor's 'pt' work session.
+-- active_work_session_id = work_session_id while the booking holds the slot,
+-- NULL once cancelled. Its UNIQUE key allows only one live booking per slot.
+CREATE TABLE `pt_bookings` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `work_session_id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `user_membership_id` int(11) DEFAULT NULL COMMENT 'Set when the session is covered by the plan''s included PT sessions',
+  `fee` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `status` enum('booked','completed','cancelled','no_show') NOT NULL DEFAULT 'booked',
+  `active_work_session_id` int(11) DEFAULT NULL,
+  `booked_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_pt_active_session` (`active_work_session_id`),
+  KEY `fk_pt_work_session` (`work_session_id`),
+  KEY `idx_pt_member_status` (`member_id`,`status`),
+  KEY `fk_pt_user_membership` (`user_membership_id`),
+  KEY `fk_pt_booked_by` (`booked_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `equipment` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `category` varchar(50) NOT NULL,
+  `serial_number` varchar(100) DEFAULT NULL,
+  `location` varchar(100) DEFAULT NULL,
+  `purchase_date` date DEFAULT NULL,
+  `status` enum('available','maintenance','out_of_order','retired') NOT NULL DEFAULT 'available',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_equipment_serial` (`serial_number`),
+  KEY `idx_equipment_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `equipment_maintenance_logs` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `equipment_id` int(11) NOT NULL,
+  `maintenance_type` enum('inspection','servicing','repair','replacement') NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `performed_on` date NOT NULL,
+  `next_due_on` date DEFAULT NULL,
+  `recorded_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_eml_equipment_date` (`equipment_id`,`performed_on`),
+  KEY `idx_eml_next_due` (`next_due_on`),
+  KEY `fk_eml_recorded_by` (`recorded_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- Audit trail of every stock change. stock_after = stock level right after the change.
+CREATE TABLE `stock_adjustments` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `product_variant_id` int(11) NOT NULL,
+  `quantity_change` int(11) NOT NULL COMMENT 'Positive adds stock, negative removes it',
+  `stock_after` int(11) NOT NULL,
+  `reason` enum('restock','sale','return','damaged','correction') NOT NULL,
+  `notes` varchar(255) DEFAULT NULL,
+  `adjusted_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_sa_variant_date` (`product_variant_id`,`created_at`),
+  KEY `fk_sa_adjusted_by` (`adjusted_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `support_tickets` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `member_id` int(11) NOT NULL,
+  `subject` varchar(150) NOT NULL,
+  `status` enum('open','in_progress','resolved','closed') NOT NULL DEFAULT 'open',
+  `assigned_to` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_st_member` (`member_id`),
+  KEY `idx_st_status` (`status`,`created_at`),
+  KEY `fk_st_assigned_to` (`assigned_to`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+CREATE TABLE `support_ticket_messages` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `ticket_id` int(11) NOT NULL,
+  `sender_id` int(11) NOT NULL,
+  `message` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_stm_ticket` (`ticket_id`,`created_at`),
+  KEY `fk_stm_sender` (`sender_id`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ends_at NULL = no end date
+CREATE TABLE `announcements` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `title` varchar(150) NOT NULL,
+  `body` text NOT NULL,
+  `audience` enum('all','members','staff','instructors') NOT NULL DEFAULT 'all',
+  `starts_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `ends_at` timestamp NULL DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_ann_window` (`audience`,`starts_at`,`ends_at`),
+  KEY `fk_ann_created_by` (`created_by`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- ------------------------------------------------------------------------
+-- Part 3: Sample data for existing tables
+-- ------------------------------------------------------------------------
+
+-- users.status: cover every value. 23 and 24 are the blank sign-up accounts.
+UPDATE `users` SET `status` = 'inactive',  `updated_at` = '2026-10-01 09:00:00' WHERE `id` = 23;
+UPDATE `users` SET `status` = 'suspended', `updated_at` = '2026-10-01 09:05:00' WHERE `id` = 24;
+
+-- staff_profiles: one per staff account (one without a hire date)
+INSERT INTO `staff_profiles` (`user_id`, `employee_id`, `hire_date`) VALUES
+(7, 'EMP-0001', '2025-01-06'),
+(8, 'EMP-0002', '2025-03-17'),
+(9, 'EMP-0003', '2025-05-02'),
+(10, 'EMP-0004', '2024-11-11'),
+(12, 'EMP-0005', '2025-08-01'),
+(20, 'EMP-0006', '2026-02-09'),
+(21, 'EMP-0007', '2026-04-20'),
+(22, 'EMP-0008', NULL);
+
+-- classes: capacity/fee for the existing class, plus a free class and an inactive one
+UPDATE `classes` SET `capacity` = 15, `fee` = 1500.00 WHERE `id` = 1;
+
+INSERT INTO `classes` (`id`, `name`, `description`, `instructor_id`, `capacity`, `fee`, `status`, `created_at`) VALUES
+(2, 'Strength Foundations', 'Barbell basics: squat, hinge, press and pull with coaching on form', 20, 12, 2000.00, 'ACTIVE', '2026-09-20 08:00:00'),
+(3, 'Spin Express', 'Fast 90-minute indoor cycling session, free for members', 22, 20, 0.00, 'ACTIVE', '2026-09-20 08:10:00'),
+(4, 'HIIT Bootcamp', 'High-intensity interval circuit. Paused until a new instructor is assigned', 12, 16, 1800.00, 'INACTIVE', '2026-09-15 08:00:00');
+
+-- class_sessions: covers SCHEDULED / COMPLETED / CANCELLED, with and without a work session
+INSERT INTO `class_sessions` (`id`, `class_id`, `work_session_id`, `session_date`, `start_time`, `end_time`, `status`, `created_at`) VALUES
+(2, 2, 22, '2026-09-28', '09:00:00', '10:00:00', 'COMPLETED', '2026-09-20 08:00:00'),
+(3, 3, 28, '2026-09-28', '10:00:00', '11:30:00', 'COMPLETED', '2026-09-20 08:10:00'),
+(4, 2, 20, '2026-10-16', '10:00:00', '11:00:00', 'SCHEDULED', '2026-09-27 19:15:01'),
+(5, 2, 31, '2026-10-05', '09:00:00', '10:00:00', 'SCHEDULED', '2026-09-27 19:15:01'),
+(6, 4, 13, '2026-09-22', '11:00:00', '12:00:00', 'CANCELLED', '2026-09-15 08:00:00');
+
+-- class_enrollments: adds a CANCELLED enrolment and a free-class enrolment
+INSERT INTO `class_enrollments` (`id`, `user_id`, `class_id`, `status`, `enrolled_at`) VALUES
+(3, 1, 2, 'ACTIVE', '2026-09-24 10:00:00'),
+(4, 13, 3, 'ACTIVE', '2026-09-25 18:30:00'),
+(5, 19, 2, 'CANCELLED', '2026-09-24 11:00:00');
+
+-- attendance: the 7 existing rows were manual gym check-ins (class_session_id NULL).
+-- New rows: a QR class check-in, a staff-recorded class check-in, and a member still checked in.
+INSERT INTO `attendance` (`id`, `user_id`, `class_session_id`, `method`, `recorded_by`, `check_in_at`, `check_out_at`) VALUES
+(8, 1, 2, 'qr_scan', NULL, '2026-09-28 08:52:10', '2026-09-28 10:04:30'),
+(9, 13, 3, 'manual', 9, '2026-09-28 09:57:45', '2026-09-28 11:35:00'),
+(10, 29, NULL, 'manual', 9, '2026-09-28 17:20:00', NULL);
+
+-- user_memberships: an active Premium plan whose included PT sessions cover a booking
+INSERT INTO `user_memberships` (`id`, `user_id`, `plan_id`, `start_date`, `end_date`, `status`, `created_at`) VALUES
+(7, 27, 2, '2026-09-20', '2026-10-20', 'ACTIVE', '2026-09-20 09:15:00');
+
+-- payments: fill the new columns for existing rows
+UPDATE `payments` SET `payer_id` = 11 WHERE `id` IN (3, 4, 7);
+UPDATE `payments` SET `payer_id` = 1  WHERE `id` = 6;
+UPDATE `payments` SET `gateway` = 'payhere', `gateway_reference` = 'PH-320194857' WHERE `id` = 3;
+UPDATE `payments` SET `verified_by` = 7, `verified_at` = '2026-09-21 14:02:00' WHERE `id` = 4;
+
+-- New payments: class fee (verified), class fee by bank slip (awaiting verification),
+-- membership fees (cash, and card through the gateway), a delivery order, and method 'other'
+INSERT INTO `payments` (`id`, `amount`, `method`, `verification_status`, `payer_id`, `recorded_by`, `gateway`, `gateway_reference`, `verified_by`, `verified_at`, `notes`, `created_at`) VALUES
+(8, 2000.00, 'cash', 'verified', 1, 9, NULL, NULL, NULL, NULL, 'Strength Foundations class fee', '2026-09-24 10:02:00'),
+(9, 1500.00, 'bank_transfer', 'pending_verification', 11, 11, NULL, NULL, NULL, NULL, 'Yoga Basics fee, bank slip uploaded', '2026-09-27 09:50:00'),
+(10, 5000.00, 'cash', 'verified', 17, 9, NULL, NULL, NULL, NULL, 'Basic plan, paid at front desk', '2026-09-17 08:30:00'),
+(11, 8500.00, 'card', 'verified', 27, 27, 'payhere', 'PH-320877104', NULL, NULL, 'Premium plan, paid online', '2026-09-20 09:14:00'),
+(12, 2700.00, 'card', 'verified', 1, 1, 'payhere', 'PH-321005562', NULL, NULL, 'Online order ORD-SEED-0006', '2026-09-24 12:40:00'),
+(13, 3500.00, 'other', 'verified', 28, 9, NULL, NULL, 7, '2026-09-21 15:00:00', 'Gift voucher GV-1042 redeemed for PT session', '2026-09-21 13:55:00');
+
+-- Link the new payments (class_fee_id -> class_enrollments.id, membership_fee_id -> user_memberships.id)
+INSERT INTO `class_payments` (`payment_id`, `class_fee_id`) VALUES
+(8, 3),
+(9, 1);
+
+INSERT INTO `membership_payments` (`payment_id`, `membership_fee_id`) VALUES
+(10, 4),
+(11, 7);
+
+INSERT INTO `pt_session_payments` (`payment_id`, `pt_booking_id`) VALUES
+(13, 5);
+
+-- orders: delivery address for the existing delivery order, and a new delivery order
+-- that goes all the way through handed_for_delivery to completed
+UPDATE `orders` SET
+  `delivery_name` = 'user2 example',
+  `delivery_phone` = '3456789238',
+  `delivery_address_line1` = '42 Temple Road',
+  `delivery_address_line2` = NULL,
+  `delivery_city` = 'Colombo 05',
+  `delivery_postal_code` = '00500'
+WHERE `id` = 16;
+
+INSERT INTO `orders` (`id`, `order_number`, `member_id`, `guest_name`, `guest_phone`, `placed_by`, `shipping_method_id`, `channel`, `delivery_name`, `delivery_phone`, `delivery_address_line1`, `delivery_address_line2`, `delivery_city`, `delivery_postal_code`, `shipping_cost`, `subtotal`, `discount_amount`, `tax_amount`, `total_amount`, `status`, `notes`, `cancelled_at`, `cancelled_reason`, `created_at`, `updated_at`) VALUES
+(20, 'ORD-SEED-0006', 1, NULL, NULL, 1, 2, 'online', 'user example', '5678901234', '17/3 Lake Drive', 'Apartment 4B', 'Kandy', '20000', 500.00, 2200.00, 0.00, 0.00, 2700.00, 'completed', 'Please call before delivery', NULL, NULL, '2026-09-24 12:38:00', '2026-09-26 16:10:00');
+
+INSERT INTO `order_items` (`id`, `order_id`, `product_variant_id`, `product_name`, `variant_label`, `unit_price`, `quantity`, `line_subtotal`) VALUES
+(11, 20, 3, 'Gym T-Shirt', 'M / Black', 2200.00, 1, 2200.00);
+
+INSERT INTO `order_payments` (`payment_id`, `order_id`) VALUES
+(12, 20);
+
+-- order_status_history: every status, with and without a note
+INSERT INTO `order_status_history` (`id`, `order_id`, `status`, `changed_by`, `note`, `changed_at`) VALUES
+(1, 15, 'confirmed', 8, NULL, '2026-09-21 11:30:00'),
+(2, 15, 'ready_for_pickup', 8, 'Packed and waiting at the front desk', '2026-09-21 15:00:00'),
+(3, 15, 'completed', 9, 'Collected by member', '2026-09-22 10:15:00'),
+(4, 16, 'confirmed', 8, 'Bank transfer verified', '2026-09-21 14:05:00'),
+(5, 17, 'confirmed', 9, 'In-store sale', '2026-09-21 11:26:27'),
+(6, 17, 'completed', 9, NULL, '2026-09-21 11:26:27'),
+(7, 19, 'cancelled', 8, 'payment not received', '2026-09-21 11:26:27'),
+(8, 20, 'confirmed', 8, NULL, '2026-09-24 12:45:00'),
+(9, 20, 'handed_for_delivery', 8, 'Courier: Pronto, tracking PX-55021', '2026-09-25 09:30:00'),
+(10, 20, 'completed', 8, 'Delivered', '2026-09-26 16:10:00');
+
+-- ------------------------------------------------------------------------
+-- Part 4: Sample data for the new tables
+-- ------------------------------------------------------------------------
+
+-- member_profiles: every gender value, a fully empty optional profile, and a re-issued QR code
+INSERT INTO `member_profiles` (`user_id`, `member_code`, `date_of_birth`, `gender`, `emergency_contact_name`, `emergency_contact_phone`, `address`, `qr_version`, `created_at`, `updated_at`) VALUES
+(1, 'MB-0001', '1998-04-12', 'male', 'Sunil Example', '0771112233', '17/3 Lake Drive, Kandy', 1, '2026-08-27 02:50:10', '2026-08-27 02:50:10'),
+(11, 'MB-0011', '2001-11-30', 'female', 'Anoma Example', '0772223344', '42 Temple Road, Colombo 05', 2, '2026-08-27 02:56:38', '2026-09-15 10:00:00'),
+(17, 'MB-0017', '2004-02-18', 'male', 'Ruwan Paranawithana', '0713334455', 'Maharagama', 1, '2026-09-27 15:51:32', '2026-09-27 15:51:32'),
+(18, 'MB-0018', '2003-07-05', 'other', NULL, NULL, NULL, 1, '2026-09-27 15:56:43', '2026-09-27 15:56:43'),
+(19, 'MB-0019', '2002-09-21', 'female', 'Chamari Muthumini', '0784445566', 'Nugegoda', 1, '2026-09-27 15:58:25', '2026-09-27 15:58:25'),
+(27, 'MB-0027', '1990-01-08', 'prefer_not_to_say', 'Ishara Perera', '0775556677', 'Dehiwala', 1, '2026-09-10 03:00:00', '2026-09-10 03:00:00'),
+(28, 'MB-0028', NULL, NULL, NULL, NULL, NULL, 1, '2026-09-12 12:15:00', '2026-09-12 12:15:00');
+
+-- nav_items: the current staff sidebar (app/views/layouts/staff-layout.php) and member sidebar.
+-- Top level = section, then group, then link. Ids 1-45 staff, 46-50 member.
+INSERT INTO `nav_items` (`id`, `parent_id`, `audience`, `label`, `icon`, `route`, `permission_id`, `sort_order`, `is_active`) VALUES
+(1, NULL, 'staff', 'My Work', NULL, NULL, NULL, 1, 1),
+(2, NULL, 'staff', 'Operations', NULL, NULL, NULL, 2, 1),
+(3, NULL, 'staff', 'eCommerce', NULL, NULL, NULL, 3, 1),
+(4, 1, 'staff', 'Overview', 'pie-chart', '/portal/instructor', 15, 1, 1),
+(5, 1, 'staff', 'My Clients', 'users', '/portal/clients', 15, 2, 1),
+(6, 1, 'staff', 'My Schedule', 'calendar', '/portal/schedule', 26, 3, 1),
+(7, 1, 'staff', 'Attendance', 'clipboard-check', '/portal/attendance', 11, 4, 1),
+(8, 1, 'staff', 'Adherence Tracking', 'activity', '/portal/adherence', 22, 5, 1),
+(9, 1, 'staff', 'Meal Plan Requests', 'clipboard-list', '/portal/meal-plan-requests', 21, 6, 1),
+(10, 1, 'staff', 'Messages', 'message-circle', '/portal/messages', 18, 7, 1),
+(11, 2, 'staff', 'Overview', 'pie-chart', '/portal', NULL, 1, 1),
+(12, 2, 'staff', 'Members', 'users', NULL, NULL, 2, 1),
+(13, 2, 'staff', 'Scheduling', 'calendar', NULL, NULL, 3, 1),
+(14, 2, 'staff', 'Communication', 'message-circle', NULL, NULL, 4, 1),
+(15, 2, 'staff', 'Payments', 'credit-card', NULL, NULL, 5, 1),
+(16, 2, 'staff', 'Training', 'clipboard-list', NULL, NULL, 6, 1),
+(17, 2, 'staff', 'Facility', 'tool', NULL, NULL, 7, 1),
+(18, 2, 'staff', 'Insights', 'trending-up', NULL, NULL, 8, 1),
+(19, 12, 'staff', 'Members', 'users', '/portal/members', 1, 1, 1),
+(20, 12, 'staff', 'Membership Plans', 'id-card', '/portal/membership-plans', 16, 2, 1),
+(21, 13, 'staff', 'Classes', 'folder', '/portal/classes', 2, 1, 1),
+(22, 13, 'staff', 'Personal Training', 'user-check', '/portal/personal-training', 17, 2, 1),
+(23, 13, 'staff', 'Instructor Sessions', 'calendar', '/portal/instructor-sessions', 6, 3, 1),
+(24, 13, 'staff', 'Staff Availability', 'calendar', '/portal/staff-availability', 6, 4, 1),
+(25, 13, 'staff', 'Leave Requests', 'calendar', '/portal/leave-requests', 32, 5, 1),
+(26, 13, 'staff', 'Attendance', 'clipboard-check', '/portal/attendance', 11, 6, 1),
+(27, 14, 'staff', 'Messages', 'message-circle', '/portal/messages', 18, 1, 1),
+(28, 14, 'staff', 'Notifications', 'bell', '/portal/notifications', 19, 2, 1),
+(29, 14, 'staff', 'Support', 'headset', '/portal/support-tickets', 3, 3, 1),
+(30, 14, 'staff', 'Staff Requests', 'headset', '/portal/staff-requests', 32, 4, 1),
+(31, 14, 'staff', 'Announcements', 'megaphone', '/portal/announcements', 19, 5, 0),
+(32, 15, 'staff', 'Transactions', 'bar-chart', '/portal/payments', 13, 1, 1),
+(33, 15, 'staff', 'Record Payment', 'credit-card', '/portal/payments/record', 14, 2, 1),
+(34, 15, 'staff', 'Bank Slip Verification', 'file-check', '/portal/payments/bank-slips', 20, 3, 1),
+(35, 15, 'staff', 'Payment Settings', 'settings', '/portal/payments/settings', 25, 4, 1),
+(36, 16, 'staff', 'Assigned Plans', 'clipboard-list', '/portal/action-plans', 21, 1, 1),
+(37, 16, 'staff', 'Adherence Tracking', 'activity', '/portal/adherence', 22, 2, 1),
+(38, 17, 'staff', 'Equipment', 'tool', '/portal/equipment', 7, 1, 1),
+(39, 17, 'staff', 'Facility Map', 'map', '/portal/facility-map', 23, 2, 1),
+(40, 18, 'staff', 'Reports', 'trending-up', '/portal/reports', 9, 1, 1),
+(41, 18, 'staff', 'At-Risk Members', 'alert-triangle', '/portal/reports/at-risk', 24, 2, 1),
+(42, 3, 'staff', 'eCommerce', 'package', NULL, NULL, 1, 1),
+(43, 42, 'staff', 'Orders', 'package', '/portal/orders', 5, 1, 1),
+(44, 42, 'staff', 'Products', 'box', '/portal/products', 4, 2, 1),
+(45, 42, 'staff', 'Categories', 'tag', '/portal/categories', 4, 3, 1),
+(46, NULL, 'member', 'Dashboard', 'home', '/member', NULL, 1, 1),
+(47, NULL, 'member', 'Membership', 'id-card', '/member/membership', NULL, 2, 1),
+(48, NULL, 'member', 'Analytics', 'bar-chart', '/member/analytics', NULL, 3, 1),
+(49, NULL, 'member', 'Classes', 'calendar', '/member/classes', NULL, 4, 1),
+(50, NULL, 'member', 'Messages', 'message-circle', '/member/messages', NULL, 5, 1);
+
+-- pt_bookings: 1 and 2 already have payments (pt_session_payments 6 and 7).
+-- Covers booked / completed / cancelled / no_show, paid vs covered by plan, booked by staff vs member.
+INSERT INTO `pt_bookings` (`id`, `work_session_id`, `member_id`, `user_membership_id`, `fee`, `status`, `active_work_session_id`, `booked_by`, `created_at`, `updated_at`) VALUES
+(1, 14, 1, NULL, 3500.00, 'completed', 14, 9, '2026-09-21 11:20:00', '2026-09-25 15:35:00'),
+(2, 19, 11, NULL, 3500.00, 'booked', 19, 11, '2026-09-21 11:22:00', '2026-09-21 11:22:00'),
+(3, 25, 27, 7, 0.00, 'completed', 25, 9, '2026-09-22 09:00:00', '2026-09-28 14:50:00'),
+(4, 30, 13, NULL, 3500.00, 'cancelled', NULL, 13, '2026-09-23 18:00:00', '2026-09-26 08:15:00'),
+(5, 34, 28, NULL, 3500.00, 'no_show', 34, 9, '2026-09-19 10:00:00', '2026-09-21 15:00:00');
+
+-- equipment: every status, one item without serial number or purchase date
+INSERT INTO `equipment` (`id`, `name`, `category`, `serial_number`, `location`, `purchase_date`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'Treadmill T-900', 'Cardio', 'TM900-24-0183', 'Cardio Zone', '2024-06-14', 'available', '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
+(2, 'Concept Rowing Machine', 'Cardio', 'RW-D-88172', 'Cardio Zone', '2023-11-02', 'maintenance', '2026-09-01 08:00:00', '2026-09-26 10:00:00'),
+(3, 'Smith Machine', 'Strength', 'SM-PRO-5521', 'Free Weights Area', '2022-03-20', 'out_of_order', '2026-09-01 08:00:00', '2026-09-27 17:30:00'),
+(4, 'Spin Bike', 'Cardio', 'SB-X2-0091', 'Studio C', '2025-01-10', 'available', '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
+(5, 'Elliptical Trainer E-200', 'Cardio', 'EL200-19-0042', 'Storage Room', '2019-05-08', 'retired', '2026-09-01 08:00:00', '2026-09-10 12:00:00'),
+(6, 'Adjustable Dumbbell Set (2-24 kg)', 'Free Weights', NULL, 'Free Weights Area', NULL, 'available', '2026-09-01 08:00:00', '2026-09-01 08:00:00');
+
+-- equipment_maintenance_logs: every type, with and without a next due date
+INSERT INTO `equipment_maintenance_logs` (`id`, `equipment_id`, `maintenance_type`, `description`, `performed_on`, `next_due_on`, `recorded_by`, `created_at`) VALUES
+(1, 1, 'servicing', 'Belt lubricated and motor checked', '2026-09-05', '2026-12-05', 9, '2026-09-05 11:00:00'),
+(2, 1, 'inspection', 'Monthly safety inspection, no issues', '2026-09-25', '2026-10-25', 9, '2026-09-25 09:30:00'),
+(3, 2, 'repair', 'Seat roller worn, replacement part ordered', '2026-09-26', NULL, 7, '2026-09-26 10:00:00'),
+(4, 3, 'inspection', 'Safety catch failed inspection, taken out of use', '2026-09-27', NULL, 7, '2026-09-27 17:30:00'),
+(5, 5, 'replacement', 'Replaced by two new spin bikes, unit moved to storage', '2026-09-10', NULL, 10, '2026-09-10 12:00:00');
+
+-- stock_adjustments: each variant ends at its current stock_quantity (20 / 10 / 15 / 10)
+INSERT INTO `stock_adjustments` (`id`, `product_variant_id`, `quantity_change`, `stock_after`, `reason`, `notes`, `adjusted_by`, `created_at`) VALUES
+(1, 1, 22, 22, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(2, 1, -1, 21, 'sale', 'ORD-SEED-0001', NULL, '2026-09-21 11:26:27'),
+(3, 1, -1, 20, 'sale', 'ORD-SEED-0003 (in store)', 9, '2026-09-21 11:26:27'),
+(4, 1, -1, 19, 'sale', 'ORD-SEED-0005', NULL, '2026-09-21 11:26:27'),
+(5, 1, 1, 20, 'return', 'ORD-SEED-0005 cancelled, stock restored', 8, '2026-09-21 11:30:00'),
+(6, 2, 13, 13, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(7, 2, -2, 11, 'sale', 'ORD-SEED-0002', NULL, '2026-09-21 11:26:27'),
+(8, 2, -1, 10, 'sale', 'ORD-SEED-0004', NULL, '2026-09-21 11:26:27'),
+(9, 3, 16, 16, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(10, 3, -1, 15, 'sale', 'ORD-SEED-0006', NULL, '2026-09-24 12:38:00'),
+(11, 4, 12, 12, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(12, 4, -1, 11, 'damaged', 'Print defect, removed from sale', 8, '2026-09-05 14:00:00'),
+(13, 4, -1, 10, 'correction', 'Stock count found one fewer than recorded', 8, '2026-09-15 17:00:00');
+
+-- support_tickets: every status, one unassigned
+INSERT INTO `support_tickets` (`id`, `member_id`, `subject`, `status`, `assigned_to`, `created_at`, `updated_at`) VALUES
+(1, 1, 'Locker 23 will not lock', 'open', NULL, '2026-09-28 07:45:00', '2026-09-28 07:45:00'),
+(2, 11, 'Bank slip uploaded but class still unpaid', 'in_progress', 9, '2026-09-27 10:05:00', '2026-09-27 11:20:00'),
+(3, 17, 'Cannot see my membership end date', 'resolved', 9, '2026-09-20 16:00:00', '2026-09-21 09:10:00'),
+(4, 18, 'Request refund for cancelled Premium plan', 'closed', 7, '2026-09-13 12:00:00', '2026-09-16 15:30:00');
+
+INSERT INTO `support_ticket_messages` (`id`, `ticket_id`, `sender_id`, `message`, `created_at`) VALUES
+(1, 1, 1, 'The lock on locker 23 in the men''s changing room is jammed.', '2026-09-28 07:45:00'),
+(2, 2, 11, 'I uploaded my bank slip for Yoga Basics yesterday but it still shows unpaid.', '2026-09-27 10:05:00'),
+(3, 2, 9, 'Thanks, we have passed it to the payments team to verify. It usually takes one working day.', '2026-09-27 11:20:00'),
+(4, 3, 17, 'My membership page does not show when my plan ends.', '2026-09-20 16:00:00'),
+(5, 3, 9, 'Fixed. Your Basic plan ends on 17 October. Please refresh the page.', '2026-09-21 09:05:00'),
+(6, 3, 17, 'I can see it now, thank you!', '2026-09-21 09:10:00'),
+(7, 4, 18, 'I cancelled my Premium plan on day one. Can I get a refund?', '2026-09-13 12:00:00'),
+(8, 4, 7, 'A partial refund has been issued to your card. Closing this ticket.', '2026-09-16 15:30:00');
+
+-- announcements: every audience; past, current, open-ended and scheduled
+INSERT INTO `announcements` (`id`, `title`, `body`, `audience`, `starts_at`, `ends_at`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 'Gym closed for Poya day', 'The gym will be closed all day on the Poya holiday. Normal hours resume the next morning.', 'all', '2026-09-20 00:00:00', '2026-09-26 23:59:59', 10, '2026-09-18 09:00:00', '2026-09-18 09:00:00'),
+(2, 'New Spin Express class', 'Spin Express runs in Studio C and is free for all members. Book from the Classes page.', 'members', '2026-09-21 06:00:00', NULL, 7, '2026-09-20 17:00:00', '2026-09-20 17:00:00'),
+(3, 'Monthly staff meeting', 'All staff: monthly meeting on 29 September at 8:00 AM in the studio.', 'staff', '2026-09-24 08:00:00', '2026-09-29 09:00:00', 10, '2026-09-24 08:00:00', '2026-09-24 08:00:00'),
+(4, 'Updated leave request process', 'Please submit leave requests at least 48 hours ahead so classes can be covered.', 'instructors', '2026-09-25 08:00:00', '2026-10-31 23:59:59', 10, '2026-09-25 08:00:00', '2026-09-25 08:00:00'),
+(5, 'Holiday season opening hours', 'From 20 December the gym opens 7 AM to 7 PM. Full schedule to follow.', 'all', '2026-12-15 00:00:00', '2027-01-05 23:59:59', 10, '2026-11-28 10:00:00', '2026-11-28 10:00:00');
+
+-- ------------------------------------------------------------------------
+-- Part 5: Foreign keys
+-- ------------------------------------------------------------------------
+
+ALTER TABLE `attendance`
+  ADD CONSTRAINT `fk_attendance_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_attendance_class_session` FOREIGN KEY (`class_session_id`) REFERENCES `class_sessions` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_attendance_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `class_sessions`
+  ADD CONSTRAINT `fk_class_sessions_work_session` FOREIGN KEY (`work_session_id`) REFERENCES `work_sessions` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `payments`
+  ADD CONSTRAINT `fk_payments_payer` FOREIGN KEY (`payer_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_payments_verified_by` FOREIGN KEY (`verified_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+-- Payment link tables (D1: existing column names kept)
+ALTER TABLE `class_payments`
+  ADD CONSTRAINT `fk_class_payments_enrollment` FOREIGN KEY (`class_fee_id`) REFERENCES `class_enrollments` (`id`);
+
+ALTER TABLE `membership_payments`
+  ADD CONSTRAINT `fk_membership_payments_membership` FOREIGN KEY (`membership_fee_id`) REFERENCES `user_memberships` (`id`);
+
+ALTER TABLE `pt_session_payments`
+  ADD CONSTRAINT `fk_pt_session_payments_booking` FOREIGN KEY (`pt_booking_id`) REFERENCES `pt_bookings` (`id`);
+
+ALTER TABLE `member_profiles`
+  ADD CONSTRAINT `fk_mp_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `nav_items`
+  ADD CONSTRAINT `fk_nav_parent` FOREIGN KEY (`parent_id`) REFERENCES `nav_items` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_nav_permission` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `pt_bookings`
+  ADD CONSTRAINT `fk_pt_work_session` FOREIGN KEY (`work_session_id`) REFERENCES `work_sessions` (`id`),
+  ADD CONSTRAINT `fk_pt_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_pt_user_membership` FOREIGN KEY (`user_membership_id`) REFERENCES `user_memberships` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_pt_booked_by` FOREIGN KEY (`booked_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `equipment_maintenance_logs`
+  ADD CONSTRAINT `fk_eml_equipment` FOREIGN KEY (`equipment_id`) REFERENCES `equipment` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_eml_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `stock_adjustments`
+  ADD CONSTRAINT `fk_sa_variant` FOREIGN KEY (`product_variant_id`) REFERENCES `product_variants` (`id`),
+  ADD CONSTRAINT `fk_sa_adjusted_by` FOREIGN KEY (`adjusted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `support_tickets`
+  ADD CONSTRAINT `fk_st_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_st_assigned_to` FOREIGN KEY (`assigned_to`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+ALTER TABLE `support_ticket_messages`
+  ADD CONSTRAINT `fk_stm_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `support_tickets` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_stm_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+ALTER TABLE `announcements`
+  ADD CONSTRAINT `fk_ann_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+-- ========================================================================
+-- End of completion section
+-- ========================================================================
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

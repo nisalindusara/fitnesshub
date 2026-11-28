@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 28, 2026 at 04:58 PM
+-- Generation Time: Nov 28, 2026 at 06:00 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -26,6 +26,25 @@ USE `fitnesshub_db`;
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `announcements`
+--
+
+DROP TABLE IF EXISTS `announcements`;
+CREATE TABLE `announcements` (
+  `id` int(11) NOT NULL,
+  `title` varchar(150) NOT NULL,
+  `body` text NOT NULL,
+  `audience` enum('all','members','staff','instructors') NOT NULL DEFAULT 'all',
+  `starts_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `ends_at` timestamp NULL DEFAULT NULL,
+  `created_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `attendance`
 --
 
@@ -33,7 +52,9 @@ DROP TABLE IF EXISTS `attendance`;
 CREATE TABLE `attendance` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
-  `class_id` int(11) DEFAULT NULL,
+  `class_session_id` int(11) DEFAULT NULL,
+  `method` enum('manual','qr_scan') NOT NULL DEFAULT 'manual',
+  `recorded_by` int(11) DEFAULT NULL,
   `check_in_at` timestamp NOT NULL DEFAULT current_timestamp(),
   `check_out_at` timestamp NULL DEFAULT NULL
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -50,6 +71,8 @@ CREATE TABLE `classes` (
   `name` varchar(100) NOT NULL,
   `description` text DEFAULT NULL,
   `instructor_id` int(11) NOT NULL,
+  `capacity` smallint(5) UNSIGNED NOT NULL DEFAULT 20,
+  `fee` decimal(10,2) NOT NULL DEFAULT 0.00,
   `status` enum('ACTIVE','INACTIVE') NOT NULL DEFAULT 'ACTIVE',
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -91,10 +114,48 @@ DROP TABLE IF EXISTS `class_sessions`;
 CREATE TABLE `class_sessions` (
   `id` int(11) NOT NULL,
   `class_id` int(11) NOT NULL,
+  `work_session_id` int(11) DEFAULT NULL,
   `session_date` date NOT NULL,
   `start_time` time NOT NULL,
   `end_time` time NOT NULL,
   `status` enum('SCHEDULED','CANCELLED','COMPLETED') NOT NULL DEFAULT 'SCHEDULED',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `equipment`
+--
+
+DROP TABLE IF EXISTS `equipment`;
+CREATE TABLE `equipment` (
+  `id` int(11) NOT NULL,
+  `name` varchar(100) NOT NULL,
+  `category` varchar(50) NOT NULL,
+  `serial_number` varchar(100) DEFAULT NULL,
+  `location` varchar(100) DEFAULT NULL,
+  `purchase_date` date DEFAULT NULL,
+  `status` enum('available','maintenance','out_of_order','retired') NOT NULL DEFAULT 'available',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `equipment_maintenance_logs`
+--
+
+DROP TABLE IF EXISTS `equipment_maintenance_logs`;
+CREATE TABLE `equipment_maintenance_logs` (
+  `id` int(11) NOT NULL,
+  `equipment_id` int(11) NOT NULL,
+  `maintenance_type` enum('inspection','servicing','repair','replacement') NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `performed_on` date NOT NULL,
+  `next_due_on` date DEFAULT NULL,
+  `recorded_by` int(11) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -263,6 +324,26 @@ CREATE TABLE `membership_plans` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `member_profiles`
+--
+
+DROP TABLE IF EXISTS `member_profiles`;
+CREATE TABLE `member_profiles` (
+  `user_id` int(11) NOT NULL,
+  `member_code` varchar(20) NOT NULL,
+  `date_of_birth` date DEFAULT NULL,
+  `gender` enum('male','female','other','prefer_not_to_say') DEFAULT NULL,
+  `emergency_contact_name` varchar(100) DEFAULT NULL,
+  `emergency_contact_phone` varchar(20) DEFAULT NULL,
+  `address` varchar(255) DEFAULT NULL,
+  `qr_version` smallint(5) UNSIGNED NOT NULL DEFAULT 1 COMMENT 'Increase to invalidate the old QR code',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `messages`
 --
 
@@ -281,6 +362,25 @@ CREATE TABLE `messages` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `nav_items`
+--
+
+DROP TABLE IF EXISTS `nav_items`;
+CREATE TABLE `nav_items` (
+  `id` int(11) NOT NULL,
+  `parent_id` int(11) DEFAULT NULL,
+  `audience` enum('staff','member') NOT NULL,
+  `label` varchar(100) NOT NULL,
+  `icon` varchar(50) DEFAULT NULL,
+  `route` varchar(150) DEFAULT NULL,
+  `permission_id` int(11) DEFAULT NULL COMMENT 'NULL = visible to everyone in the audience',
+  `sort_order` smallint(5) UNSIGNED NOT NULL DEFAULT 1,
+  `is_active` tinyint(1) NOT NULL DEFAULT 1
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `orders`
 --
 
@@ -294,6 +394,12 @@ CREATE TABLE `orders` (
   `placed_by` int(11) NOT NULL,
   `shipping_method_id` int(11) DEFAULT NULL,
   `channel` enum('in_store','online') NOT NULL DEFAULT 'online',
+  `delivery_name` varchar(100) DEFAULT NULL,
+  `delivery_phone` varchar(20) DEFAULT NULL,
+  `delivery_address_line1` varchar(150) DEFAULT NULL,
+  `delivery_address_line2` varchar(150) DEFAULT NULL,
+  `delivery_city` varchar(80) DEFAULT NULL,
+  `delivery_postal_code` varchar(10) DEFAULT NULL,
   `shipping_cost` decimal(10,2) NOT NULL DEFAULT 0.00,
   `subtotal` decimal(10,2) NOT NULL,
   `discount_amount` decimal(10,2) NOT NULL DEFAULT 0.00,
@@ -349,6 +455,7 @@ CREATE TABLE `order_status_history` (
   `order_id` int(11) NOT NULL,
   `status` enum('confirmed','ready_for_pickup','handed_for_delivery','completed','cancelled') NOT NULL,
   `changed_by` int(11) DEFAULT NULL,
+  `note` varchar(255) DEFAULT NULL,
   `changed_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
@@ -364,7 +471,12 @@ CREATE TABLE `payments` (
   `amount` decimal(10,2) NOT NULL,
   `method` enum('cash','card','bank_transfer','other') NOT NULL,
   `verification_status` enum('verified','pending_verification') NOT NULL DEFAULT 'verified',
+  `payer_id` int(11) DEFAULT NULL,
   `recorded_by` int(11) NOT NULL,
+  `gateway` varchar(30) DEFAULT NULL,
+  `gateway_reference` varchar(100) DEFAULT NULL,
+  `verified_by` int(11) DEFAULT NULL,
+  `verified_at` timestamp NULL DEFAULT NULL,
   `notes` varchar(255) DEFAULT NULL,
   `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
@@ -451,6 +563,26 @@ CREATE TABLE `product_variants` (
 -- --------------------------------------------------------
 
 --
+-- Table structure for table `pt_bookings`
+--
+
+DROP TABLE IF EXISTS `pt_bookings`;
+CREATE TABLE `pt_bookings` (
+  `id` int(11) NOT NULL,
+  `work_session_id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `user_membership_id` int(11) DEFAULT NULL COMMENT 'Set when the session is covered by the plan''s included PT sessions',
+  `fee` decimal(10,2) NOT NULL DEFAULT 0.00,
+  `status` enum('booked','completed','cancelled','no_show') NOT NULL DEFAULT 'booked',
+  `active_work_session_id` int(11) DEFAULT NULL,
+  `booked_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
 -- Table structure for table `pt_session_payments`
 --
 
@@ -510,9 +642,58 @@ CREATE TABLE `shipping_methods` (
 DROP TABLE IF EXISTS `staff_profiles`;
 CREATE TABLE `staff_profiles` (
   `user_id` int(11) NOT NULL,
-  `role_id` int(11) NOT NULL,
   `employee_id` varchar(50) DEFAULT NULL,
   `hire_date` date DEFAULT NULL
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `stock_adjustments`
+--
+
+DROP TABLE IF EXISTS `stock_adjustments`;
+CREATE TABLE `stock_adjustments` (
+  `id` int(11) NOT NULL,
+  `product_variant_id` int(11) NOT NULL,
+  `quantity_change` int(11) NOT NULL COMMENT 'Positive adds stock, negative removes it',
+  `stock_after` int(11) NOT NULL,
+  `reason` enum('restock','sale','return','damaged','correction') NOT NULL,
+  `notes` varchar(255) DEFAULT NULL,
+  `adjusted_by` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `support_tickets`
+--
+
+DROP TABLE IF EXISTS `support_tickets`;
+CREATE TABLE `support_tickets` (
+  `id` int(11) NOT NULL,
+  `member_id` int(11) NOT NULL,
+  `subject` varchar(150) NOT NULL,
+  `status` enum('open','in_progress','resolved','closed') NOT NULL DEFAULT 'open',
+  `assigned_to` int(11) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+-- --------------------------------------------------------
+
+--
+-- Table structure for table `support_ticket_messages`
+--
+
+DROP TABLE IF EXISTS `support_ticket_messages`;
+CREATE TABLE `support_ticket_messages` (
+  `id` int(11) NOT NULL,
+  `ticket_id` int(11) NOT NULL,
+  `sender_id` int(11) NOT NULL,
+  `message` text NOT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -531,7 +712,9 @@ CREATE TABLE `users` (
   `profile_image` varchar(255) DEFAULT NULL,
   `password_hash` varchar(255) NOT NULL,
   `role_id` int(11) DEFAULT NULL,
-  `created_at` timestamp NOT NULL DEFAULT current_timestamp()
+  `status` enum('active','inactive','suspended') NOT NULL DEFAULT 'active',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp()
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 -- --------------------------------------------------------
@@ -665,11 +848,21 @@ CREATE TABLE `work_session_series` (
 --
 
 --
+-- Indexes for table `announcements`
+--
+ALTER TABLE `announcements`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_ann_window` (`audience`,`starts_at`,`ends_at`),
+  ADD KEY `fk_ann_created_by` (`created_by`);
+
+--
 -- Indexes for table `attendance`
 --
 ALTER TABLE `attendance`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_attendance_class` (`class_id`);
+  ADD KEY `fk_attendance_class_session` (`class_session_id`),
+  ADD KEY `fk_attendance_recorded_by` (`recorded_by`),
+  ADD KEY `idx_attendance_user_open` (`user_id`,`check_out_at`);
 
 --
 -- Indexes for table `classes`
@@ -698,7 +891,25 @@ ALTER TABLE `class_payments`
 --
 ALTER TABLE `class_sessions`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_class_sessions_class` (`class_id`);
+  ADD KEY `fk_class_sessions_class` (`class_id`),
+  ADD KEY `fk_class_sessions_work_session` (`work_session_id`);
+
+--
+-- Indexes for table `equipment`
+--
+ALTER TABLE `equipment`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_equipment_serial` (`serial_number`),
+  ADD KEY `idx_equipment_status` (`status`);
+
+--
+-- Indexes for table `equipment_maintenance_logs`
+--
+ALTER TABLE `equipment_maintenance_logs`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_eml_equipment_date` (`equipment_id`,`performed_on`),
+  ADD KEY `idx_eml_next_due` (`next_due_on`),
+  ADD KEY `fk_eml_recorded_by` (`recorded_by`);
 
 --
 -- Indexes for table `exercises`
@@ -774,12 +985,28 @@ ALTER TABLE `membership_plans`
   ADD PRIMARY KEY (`plan_id`);
 
 --
+-- Indexes for table `member_profiles`
+--
+ALTER TABLE `member_profiles`
+  ADD PRIMARY KEY (`user_id`),
+  ADD UNIQUE KEY `uq_member_code` (`member_code`);
+
+--
 -- Indexes for table `messages`
 --
 ALTER TABLE `messages`
   ADD PRIMARY KEY (`id`),
   ADD KEY `idx_msg_thread` (`sender_id`,`receiver_id`,`created_at`),
   ADD KEY `idx_msg_inbox` (`receiver_id`,`is_read`);
+
+--
+-- Indexes for table `nav_items`
+--
+ALTER TABLE `nav_items`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_nav_parent_order` (`parent_id`,`sort_order`),
+  ADD KEY `idx_nav_audience` (`audience`,`is_active`),
+  ADD KEY `fk_nav_permission` (`permission_id`);
 
 --
 -- Indexes for table `orders`
@@ -820,7 +1047,9 @@ ALTER TABLE `order_status_history`
 --
 ALTER TABLE `payments`
   ADD PRIMARY KEY (`id`),
-  ADD KEY `fk_payments_recorded_by` (`recorded_by`);
+  ADD KEY `fk_payments_recorded_by` (`recorded_by`),
+  ADD KEY `fk_payments_payer` (`payer_id`),
+  ADD KEY `fk_payments_verified_by` (`verified_by`);
 
 --
 -- Indexes for table `permissions`
@@ -859,6 +1088,17 @@ ALTER TABLE `product_variants`
   ADD UNIQUE KEY `uk_variant_product_size_color` (`product_id`,`size`,`color`);
 
 --
+-- Indexes for table `pt_bookings`
+--
+ALTER TABLE `pt_bookings`
+  ADD PRIMARY KEY (`id`),
+  ADD UNIQUE KEY `uq_pt_active_session` (`active_work_session_id`),
+  ADD KEY `fk_pt_work_session` (`work_session_id`),
+  ADD KEY `idx_pt_member_status` (`member_id`,`status`),
+  ADD KEY `fk_pt_user_membership` (`user_membership_id`),
+  ADD KEY `fk_pt_booked_by` (`booked_by`);
+
+--
 -- Indexes for table `pt_session_payments`
 --
 ALTER TABLE `pt_session_payments`
@@ -891,7 +1131,32 @@ ALTER TABLE `shipping_methods`
 --
 ALTER TABLE `staff_profiles`
   ADD PRIMARY KEY (`user_id`),
-  ADD KEY `role_id` (`role_id`);
+  ADD UNIQUE KEY `uq_staff_employee_id` (`employee_id`);
+
+--
+-- Indexes for table `stock_adjustments`
+--
+ALTER TABLE `stock_adjustments`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_sa_variant_date` (`product_variant_id`,`created_at`),
+  ADD KEY `fk_sa_adjusted_by` (`adjusted_by`);
+
+--
+-- Indexes for table `support_tickets`
+--
+ALTER TABLE `support_tickets`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_st_member` (`member_id`),
+  ADD KEY `idx_st_status` (`status`,`created_at`),
+  ADD KEY `fk_st_assigned_to` (`assigned_to`);
+
+--
+-- Indexes for table `support_ticket_messages`
+--
+ALTER TABLE `support_ticket_messages`
+  ADD PRIMARY KEY (`id`),
+  ADD KEY `idx_stm_ticket` (`ticket_id`,`created_at`),
+  ADD KEY `fk_stm_sender` (`sender_id`);
 
 --
 -- Indexes for table `users`
@@ -962,6 +1227,12 @@ ALTER TABLE `work_session_series`
 --
 
 --
+-- AUTO_INCREMENT for table `announcements`
+--
+ALTER TABLE `announcements`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `attendance`
 --
 ALTER TABLE `attendance`
@@ -983,6 +1254,18 @@ ALTER TABLE `class_enrollments`
 -- AUTO_INCREMENT for table `class_sessions`
 --
 ALTER TABLE `class_sessions`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `equipment`
+--
+ALTER TABLE `equipment`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `equipment_maintenance_logs`
+--
+ALTER TABLE `equipment_maintenance_logs`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
@@ -1040,6 +1323,12 @@ ALTER TABLE `messages`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `nav_items`
+--
+ALTER TABLE `nav_items`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `orders`
 --
 ALTER TABLE `orders`
@@ -1094,6 +1383,12 @@ ALTER TABLE `product_variants`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
+-- AUTO_INCREMENT for table `pt_bookings`
+--
+ALTER TABLE `pt_bookings`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
 -- AUTO_INCREMENT for table `roles`
 --
 ALTER TABLE `roles`
@@ -1103,6 +1398,24 @@ ALTER TABLE `roles`
 -- AUTO_INCREMENT for table `shipping_methods`
 --
 ALTER TABLE `shipping_methods`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `stock_adjustments`
+--
+ALTER TABLE `stock_adjustments`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `support_tickets`
+--
+ALTER TABLE `support_tickets`
+  MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
+
+--
+-- AUTO_INCREMENT for table `support_ticket_messages`
+--
+ALTER TABLE `support_ticket_messages`
   MODIFY `id` int(11) NOT NULL AUTO_INCREMENT;
 
 --
@@ -1158,10 +1471,18 @@ ALTER TABLE `work_session_series`
 --
 
 --
+-- Constraints for table `announcements`
+--
+ALTER TABLE `announcements`
+  ADD CONSTRAINT `fk_ann_created_by` FOREIGN KEY (`created_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
+
+--
 -- Constraints for table `attendance`
 --
 ALTER TABLE `attendance`
-  ADD CONSTRAINT `fk_attendance_class` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`);
+  ADD CONSTRAINT `fk_attendance_class_session` FOREIGN KEY (`class_session_id`) REFERENCES `class_sessions` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_attendance_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_attendance_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `classes`
@@ -1180,13 +1501,22 @@ ALTER TABLE `class_enrollments`
 -- Constraints for table `class_payments`
 --
 ALTER TABLE `class_payments`
+  ADD CONSTRAINT `fk_class_payments_enrollment` FOREIGN KEY (`class_fee_id`) REFERENCES `class_enrollments` (`id`),
   ADD CONSTRAINT `fk_class_payments_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `class_sessions`
 --
 ALTER TABLE `class_sessions`
-  ADD CONSTRAINT `fk_class_sessions_class` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`);
+  ADD CONSTRAINT `fk_class_sessions_class` FOREIGN KEY (`class_id`) REFERENCES `classes` (`id`),
+  ADD CONSTRAINT `fk_class_sessions_work_session` FOREIGN KEY (`work_session_id`) REFERENCES `work_sessions` (`id`) ON DELETE SET NULL;
+
+--
+-- Constraints for table `equipment_maintenance_logs`
+--
+ALTER TABLE `equipment_maintenance_logs`
+  ADD CONSTRAINT `fk_eml_equipment` FOREIGN KEY (`equipment_id`) REFERENCES `equipment` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_eml_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `instructor_clients`
@@ -1237,7 +1567,14 @@ ALTER TABLE `meal_plan_requests`
 -- Constraints for table `membership_payments`
 --
 ALTER TABLE `membership_payments`
+  ADD CONSTRAINT `fk_membership_payments_membership` FOREIGN KEY (`membership_fee_id`) REFERENCES `user_memberships` (`id`),
   ADD CONSTRAINT `fk_membership_payments_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `member_profiles`
+--
+ALTER TABLE `member_profiles`
+  ADD CONSTRAINT `fk_mp_user` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `messages`
@@ -1245,6 +1582,13 @@ ALTER TABLE `membership_payments`
 ALTER TABLE `messages`
   ADD CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
   ADD CONSTRAINT `fk_msg_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `nav_items`
+--
+ALTER TABLE `nav_items`
+  ADD CONSTRAINT `fk_nav_parent` FOREIGN KEY (`parent_id`) REFERENCES `nav_items` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_nav_permission` FOREIGN KEY (`permission_id`) REFERENCES `permissions` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `orders`
@@ -1279,7 +1623,9 @@ ALTER TABLE `order_status_history`
 -- Constraints for table `payments`
 --
 ALTER TABLE `payments`
-  ADD CONSTRAINT `fk_payments_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`);
+  ADD CONSTRAINT `fk_payments_payer` FOREIGN KEY (`payer_id`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_payments_recorded_by` FOREIGN KEY (`recorded_by`) REFERENCES `users` (`id`),
+  ADD CONSTRAINT `fk_payments_verified_by` FOREIGN KEY (`verified_by`) REFERENCES `users` (`id`) ON DELETE SET NULL;
 
 --
 -- Constraints for table `products`
@@ -1300,9 +1646,19 @@ ALTER TABLE `product_variants`
   ADD CONSTRAINT `fk_variants_product` FOREIGN KEY (`product_id`) REFERENCES `products` (`id`) ON DELETE CASCADE;
 
 --
+-- Constraints for table `pt_bookings`
+--
+ALTER TABLE `pt_bookings`
+  ADD CONSTRAINT `fk_pt_booked_by` FOREIGN KEY (`booked_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_pt_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_pt_user_membership` FOREIGN KEY (`user_membership_id`) REFERENCES `user_memberships` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_pt_work_session` FOREIGN KEY (`work_session_id`) REFERENCES `work_sessions` (`id`);
+
+--
 -- Constraints for table `pt_session_payments`
 --
 ALTER TABLE `pt_session_payments`
+  ADD CONSTRAINT `fk_pt_session_payments_booking` FOREIGN KEY (`pt_booking_id`) REFERENCES `pt_bookings` (`id`),
   ADD CONSTRAINT `fk_pt_session_payments_payment` FOREIGN KEY (`payment_id`) REFERENCES `payments` (`id`) ON DELETE CASCADE;
 
 --
@@ -1316,8 +1672,28 @@ ALTER TABLE `role_permissions`
 -- Constraints for table `staff_profiles`
 --
 ALTER TABLE `staff_profiles`
-  ADD CONSTRAINT `staff_profiles_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
-  ADD CONSTRAINT `staff_profiles_ibfk_2` FOREIGN KEY (`role_id`) REFERENCES `roles` (`id`);
+  ADD CONSTRAINT `staff_profiles_ibfk_1` FOREIGN KEY (`user_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `stock_adjustments`
+--
+ALTER TABLE `stock_adjustments`
+  ADD CONSTRAINT `fk_sa_adjusted_by` FOREIGN KEY (`adjusted_by`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_sa_variant` FOREIGN KEY (`product_variant_id`) REFERENCES `product_variants` (`id`);
+
+--
+-- Constraints for table `support_tickets`
+--
+ALTER TABLE `support_tickets`
+  ADD CONSTRAINT `fk_st_assigned_to` FOREIGN KEY (`assigned_to`) REFERENCES `users` (`id`) ON DELETE SET NULL,
+  ADD CONSTRAINT `fk_st_member` FOREIGN KEY (`member_id`) REFERENCES `users` (`id`) ON DELETE CASCADE;
+
+--
+-- Constraints for table `support_ticket_messages`
+--
+ALTER TABLE `support_ticket_messages`
+  ADD CONSTRAINT `fk_stm_sender` FOREIGN KEY (`sender_id`) REFERENCES `users` (`id`) ON DELETE CASCADE,
+  ADD CONSTRAINT `fk_stm_ticket` FOREIGN KEY (`ticket_id`) REFERENCES `support_tickets` (`id`) ON DELETE CASCADE;
 
 --
 -- Constraints for table `users`

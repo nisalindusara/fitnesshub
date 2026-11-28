@@ -3,10 +3,11 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 28, 2026 at 04:58 PM
+-- Generation Time: Nov 28, 2026 at 06:02 PM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
+SET FOREIGN_KEY_CHECKS=0;
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
@@ -20,28 +21,43 @@ SET time_zone = "+00:00";
 --
 -- Database: `fitnesshub_db`
 --
-CREATE DATABASE IF NOT EXISTS `fitnesshub_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
-USE `fitnesshub_db`;
+
+--
+-- Dumping data for table `announcements`
+--
+
+INSERT INTO `announcements` (`id`, `title`, `body`, `audience`, `starts_at`, `ends_at`, `created_by`, `created_at`, `updated_at`) VALUES
+(1, 'Gym closed for Poya day', 'The gym will be closed all day on the Poya holiday. Normal hours resume the next morning.', 'all', '2026-09-20 00:00:00', '2026-09-26 23:59:59', 10, '2026-09-18 09:00:00', '2026-09-18 09:00:00'),
+(2, 'New Spin Express class', 'Spin Express runs in Studio C and is free for all members. Book from the Classes page.', 'members', '2026-09-21 06:00:00', NULL, 7, '2026-09-20 17:00:00', '2026-09-20 17:00:00'),
+(3, 'Monthly staff meeting', 'All staff: monthly meeting on 29 September at 8:00 AM in the studio.', 'staff', '2026-09-24 08:00:00', '2026-09-29 09:00:00', 10, '2026-09-24 08:00:00', '2026-09-24 08:00:00'),
+(4, 'Updated leave request process', 'Please submit leave requests at least 48 hours ahead so classes can be covered.', 'instructors', '2026-09-25 08:00:00', '2026-10-31 23:59:59', 10, '2026-09-25 08:00:00', '2026-09-25 08:00:00'),
+(5, 'Holiday season opening hours', 'From 20 December the gym opens 7 AM to 7 PM. Full schedule to follow.', 'all', '2026-12-15 00:00:00', '2027-01-05 23:59:59', 10, '2026-11-28 10:00:00', '2026-11-28 10:00:00');
 
 --
 -- Dumping data for table `attendance`
 --
 
-INSERT INTO `attendance` (`id`, `user_id`, `class_id`, `check_in_at`, `check_out_at`) VALUES
-(1, 1, NULL, '2026-09-27 06:39:45', '2026-09-27 06:39:53'),
-(2, 11, NULL, '2026-09-27 07:00:02', '2026-09-27 07:00:10'),
-(3, 11, NULL, '2026-09-27 07:00:24', '2026-09-27 07:05:11'),
-(4, 1, NULL, '2026-09-27 07:05:01', '2026-09-27 07:05:21'),
-(5, 1, NULL, '2026-09-27 07:06:26', '2026-09-27 08:46:48'),
-(6, 11, NULL, '2026-09-27 07:06:38', '2026-09-27 09:46:50'),
-(7, 17, NULL, '2026-09-27 16:00:52', '2026-09-27 16:03:20');
+INSERT INTO `attendance` (`id`, `user_id`, `class_session_id`, `method`, `recorded_by`, `check_in_at`, `check_out_at`) VALUES
+(1, 1, NULL, 'manual', NULL, '2026-09-27 06:39:45', '2026-09-27 06:39:53'),
+(2, 11, NULL, 'manual', NULL, '2026-09-27 07:00:02', '2026-09-27 07:00:10'),
+(3, 11, NULL, 'manual', NULL, '2026-09-27 07:00:24', '2026-09-27 07:05:11'),
+(4, 1, NULL, 'manual', NULL, '2026-09-27 07:05:01', '2026-09-27 07:05:21'),
+(5, 1, NULL, 'manual', NULL, '2026-09-27 07:06:26', '2026-09-27 08:46:48'),
+(6, 11, NULL, 'manual', NULL, '2026-09-27 07:06:38', '2026-09-27 09:46:50'),
+(7, 17, NULL, 'manual', NULL, '2026-09-27 16:00:52', '2026-09-27 16:03:20'),
+(8, 1, 2, 'qr_scan', NULL, '2026-09-28 08:52:10', '2026-09-28 10:04:30'),
+(9, 13, 3, 'manual', 9, '2026-09-28 09:57:45', '2026-09-28 11:35:00'),
+(10, 29, NULL, 'manual', 9, '2026-09-28 17:20:00', NULL);
 
 --
 -- Dumping data for table `classes`
 --
 
-INSERT INTO `classes` (`id`, `name`, `description`, `instructor_id`, `status`, `created_at`) VALUES
-(1, 'Yoga Basics', 'Beginner-friendly yoga session', 12, 'ACTIVE', '2026-09-27 09:44:54');
+INSERT INTO `classes` (`id`, `name`, `description`, `instructor_id`, `capacity`, `fee`, `status`, `created_at`) VALUES
+(1, 'Yoga Basics', 'Beginner-friendly yoga session', 12, 15, 1500.00, 'ACTIVE', '2026-09-27 09:44:54'),
+(2, 'Strength Foundations', 'Barbell basics: squat, hinge, press and pull with coaching on form', 20, 12, 2000.00, 'ACTIVE', '2026-09-20 08:00:00'),
+(3, 'Spin Express', 'Fast 90-minute indoor cycling session, free for members', 22, 20, 0.00, 'ACTIVE', '2026-09-20 08:10:00'),
+(4, 'HIIT Bootcamp', 'High-intensity interval circuit. Paused until a new instructor is assigned', 12, 16, 1800.00, 'INACTIVE', '2026-09-15 08:00:00');
 
 --
 -- Dumping data for table `class_enrollments`
@@ -49,14 +65,53 @@ INSERT INTO `classes` (`id`, `name`, `description`, `instructor_id`, `status`, `
 
 INSERT INTO `class_enrollments` (`id`, `user_id`, `class_id`, `status`, `enrolled_at`) VALUES
 (1, 11, 1, 'ACTIVE', '2026-09-27 09:44:55'),
-(2, 17, 1, 'ACTIVE', '2026-09-27 16:03:06');
+(2, 17, 1, 'ACTIVE', '2026-09-27 16:03:06'),
+(3, 1, 2, 'ACTIVE', '2026-09-24 10:00:00'),
+(4, 13, 3, 'ACTIVE', '2026-09-25 18:30:00'),
+(5, 19, 2, 'CANCELLED', '2026-09-24 11:00:00');
+
+--
+-- Dumping data for table `class_payments`
+--
+
+INSERT INTO `class_payments` (`payment_id`, `class_fee_id`) VALUES
+(9, 1),
+(8, 3);
 
 --
 -- Dumping data for table `class_sessions`
 --
 
-INSERT INTO `class_sessions` (`id`, `class_id`, `session_date`, `start_time`, `end_time`, `status`, `created_at`) VALUES
-(1, 1, '2026-09-27', '18:00:00', '19:00:00', 'SCHEDULED', '2026-09-27 09:44:54');
+INSERT INTO `class_sessions` (`id`, `class_id`, `work_session_id`, `session_date`, `start_time`, `end_time`, `status`, `created_at`) VALUES
+(1, 1, NULL, '2026-09-27', '18:00:00', '19:00:00', 'SCHEDULED', '2026-09-27 09:44:54'),
+(2, 2, 22, '2026-09-28', '09:00:00', '10:00:00', 'COMPLETED', '2026-09-20 08:00:00'),
+(3, 3, 28, '2026-09-28', '10:00:00', '11:30:00', 'COMPLETED', '2026-09-20 08:10:00'),
+(4, 2, 20, '2026-10-16', '10:00:00', '11:00:00', 'SCHEDULED', '2026-09-27 19:15:01'),
+(5, 2, 31, '2026-10-05', '09:00:00', '10:00:00', 'SCHEDULED', '2026-09-27 19:15:01'),
+(6, 4, 13, '2026-09-22', '11:00:00', '12:00:00', 'CANCELLED', '2026-09-15 08:00:00');
+
+--
+-- Dumping data for table `equipment`
+--
+
+INSERT INTO `equipment` (`id`, `name`, `category`, `serial_number`, `location`, `purchase_date`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'Treadmill T-900', 'Cardio', 'TM900-24-0183', 'Cardio Zone', '2024-06-14', 'available', '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
+(2, 'Concept Rowing Machine', 'Cardio', 'RW-D-88172', 'Cardio Zone', '2023-11-02', 'maintenance', '2026-09-01 08:00:00', '2026-09-26 10:00:00'),
+(3, 'Smith Machine', 'Strength', 'SM-PRO-5521', 'Free Weights Area', '2022-03-20', 'out_of_order', '2026-09-01 08:00:00', '2026-09-27 17:30:00'),
+(4, 'Spin Bike', 'Cardio', 'SB-X2-0091', 'Studio C', '2025-01-10', 'available', '2026-09-01 08:00:00', '2026-09-01 08:00:00'),
+(5, 'Elliptical Trainer E-200', 'Cardio', 'EL200-19-0042', 'Storage Room', '2019-05-08', 'retired', '2026-09-01 08:00:00', '2026-09-10 12:00:00'),
+(6, 'Adjustable Dumbbell Set (2-24 kg)', 'Free Weights', NULL, 'Free Weights Area', NULL, 'available', '2026-09-01 08:00:00', '2026-09-01 08:00:00');
+
+--
+-- Dumping data for table `equipment_maintenance_logs`
+--
+
+INSERT INTO `equipment_maintenance_logs` (`id`, `equipment_id`, `maintenance_type`, `description`, `performed_on`, `next_due_on`, `recorded_by`, `created_at`) VALUES
+(1, 1, 'servicing', 'Belt lubricated and motor checked', '2026-09-05', '2026-12-05', 9, '2026-09-05 11:00:00'),
+(2, 1, 'inspection', 'Monthly safety inspection, no issues', '2026-09-25', '2026-10-25', 9, '2026-09-25 09:30:00'),
+(3, 2, 'repair', 'Seat roller worn, replacement part ordered', '2026-09-26', NULL, 7, '2026-09-26 10:00:00'),
+(4, 3, 'inspection', 'Safety catch failed inspection, taken out of use', '2026-09-27', NULL, 7, '2026-09-27 17:30:00'),
+(5, 5, 'replacement', 'Replaced by two new spin bikes, unit moved to storage', '2026-09-10', NULL, 10, '2026-09-10 12:00:00');
 
 --
 -- Dumping data for table `exercises`
@@ -252,6 +307,14 @@ INSERT INTO `meal_plan_requests` (`id`, `member_id`, `instructor_id`, `goal`, `n
 (4, 27, 20, 'Muscle gain', 'Asked Maya as well for a second opinion.', 'pending', '2026-09-27 13:40:00', NULL);
 
 --
+-- Dumping data for table `membership_payments`
+--
+
+INSERT INTO `membership_payments` (`payment_id`, `membership_fee_id`) VALUES
+(10, 4),
+(11, 7);
+
+--
 -- Dumping data for table `membership_plans`
 --
 
@@ -260,6 +323,19 @@ INSERT INTO `membership_plans` (`plan_id`, `plan_name`, `description`, `duration
 (2, 'Premium', 'Gym access with personal training sessions', 30, 8500.00, 4, 'ACTIVE', '2026-09-26 03:29:46'),
 (3, '5 Month', 'kjdfkjskfjl', 150, 15000.00, 5, 'ACTIVE', '2026-09-26 03:33:25'),
 (4, 'sdfafda', '', 30, 50000.00, 0, 'ACTIVE', '2026-09-28 08:24:23');
+
+--
+-- Dumping data for table `member_profiles`
+--
+
+INSERT INTO `member_profiles` (`user_id`, `member_code`, `date_of_birth`, `gender`, `emergency_contact_name`, `emergency_contact_phone`, `address`, `qr_version`, `created_at`, `updated_at`) VALUES
+(1, 'MB-0001', '1998-04-12', 'male', 'Sunil Example', '0771112233', '17/3 Lake Drive, Kandy', 1, '2026-08-27 02:50:10', '2026-08-27 02:50:10'),
+(11, 'MB-0011', '2001-11-30', 'female', 'Anoma Example', '0772223344', '42 Temple Road, Colombo 05', 2, '2026-08-27 02:56:38', '2026-09-15 10:00:00'),
+(17, 'MB-0017', '2004-02-18', 'male', 'Ruwan Paranawithana', '0713334455', 'Maharagama', 1, '2026-09-27 15:51:32', '2026-09-27 15:51:32'),
+(18, 'MB-0018', '2003-07-05', 'other', NULL, NULL, NULL, 1, '2026-09-27 15:56:43', '2026-09-27 15:56:43'),
+(19, 'MB-0019', '2002-09-21', 'female', 'Chamari Muthumini', '0784445566', 'Nugegoda', 1, '2026-09-27 15:58:25', '2026-09-27 15:58:25'),
+(27, 'MB-0027', '1990-01-08', 'prefer_not_to_say', 'Ishara Perera', '0775556677', 'Dehiwala', 1, '2026-09-10 03:00:00', '2026-09-10 03:00:00'),
+(28, 'MB-0028', NULL, NULL, NULL, NULL, NULL, 1, '2026-09-12 12:15:00', '2026-09-12 12:15:00');
 
 --
 -- Dumping data for table `messages`
@@ -276,15 +352,72 @@ INSERT INTO `messages` (`id`, `sender_id`, `receiver_id`, `message`, `is_read`, 
 (8, 12, 11, 'knb', 0, '2026-09-28 08:30:36', NULL, '2026-09-28 08:30:46');
 
 --
+-- Dumping data for table `nav_items`
+--
+
+INSERT INTO `nav_items` (`id`, `parent_id`, `audience`, `label`, `icon`, `route`, `permission_id`, `sort_order`, `is_active`) VALUES
+(1, NULL, 'staff', 'My Work', NULL, NULL, NULL, 1, 1),
+(2, NULL, 'staff', 'Operations', NULL, NULL, NULL, 2, 1),
+(3, NULL, 'staff', 'eCommerce', NULL, NULL, NULL, 3, 1),
+(4, 1, 'staff', 'Overview', 'pie-chart', '/portal/instructor', 15, 1, 1),
+(5, 1, 'staff', 'My Clients', 'users', '/portal/clients', 15, 2, 1),
+(6, 1, 'staff', 'My Schedule', 'calendar', '/portal/schedule', 26, 3, 1),
+(7, 1, 'staff', 'Attendance', 'clipboard-check', '/portal/attendance', 11, 4, 1),
+(8, 1, 'staff', 'Adherence Tracking', 'activity', '/portal/adherence', 22, 5, 1),
+(9, 1, 'staff', 'Meal Plan Requests', 'clipboard-list', '/portal/meal-plan-requests', 21, 6, 1),
+(10, 1, 'staff', 'Messages', 'message-circle', '/portal/messages', 18, 7, 1),
+(11, 2, 'staff', 'Overview', 'pie-chart', '/portal', NULL, 1, 1),
+(12, 2, 'staff', 'Members', 'users', NULL, NULL, 2, 1),
+(13, 2, 'staff', 'Scheduling', 'calendar', NULL, NULL, 3, 1),
+(14, 2, 'staff', 'Communication', 'message-circle', NULL, NULL, 4, 1),
+(15, 2, 'staff', 'Payments', 'credit-card', NULL, NULL, 5, 1),
+(16, 2, 'staff', 'Training', 'clipboard-list', NULL, NULL, 6, 1),
+(17, 2, 'staff', 'Facility', 'tool', NULL, NULL, 7, 1),
+(18, 2, 'staff', 'Insights', 'trending-up', NULL, NULL, 8, 1),
+(19, 12, 'staff', 'Members', 'users', '/portal/members', 1, 1, 1),
+(20, 12, 'staff', 'Membership Plans', 'id-card', '/portal/membership-plans', 16, 2, 1),
+(21, 13, 'staff', 'Classes', 'folder', '/portal/classes', 2, 1, 1),
+(22, 13, 'staff', 'Personal Training', 'user-check', '/portal/personal-training', 17, 2, 1),
+(23, 13, 'staff', 'Instructor Sessions', 'calendar', '/portal/instructor-sessions', 6, 3, 1),
+(24, 13, 'staff', 'Staff Availability', 'calendar', '/portal/staff-availability', 6, 4, 1),
+(25, 13, 'staff', 'Leave Requests', 'calendar', '/portal/leave-requests', 32, 5, 1),
+(26, 13, 'staff', 'Attendance', 'clipboard-check', '/portal/attendance', 11, 6, 1),
+(27, 14, 'staff', 'Messages', 'message-circle', '/portal/messages', 18, 1, 1),
+(28, 14, 'staff', 'Notifications', 'bell', '/portal/notifications', 19, 2, 1),
+(29, 14, 'staff', 'Support', 'headset', '/portal/support-tickets', 3, 3, 1),
+(30, 14, 'staff', 'Staff Requests', 'headset', '/portal/staff-requests', 32, 4, 1),
+(31, 14, 'staff', 'Announcements', 'megaphone', '/portal/announcements', 19, 5, 0),
+(32, 15, 'staff', 'Transactions', 'bar-chart', '/portal/payments', 13, 1, 1),
+(33, 15, 'staff', 'Record Payment', 'credit-card', '/portal/payments/record', 14, 2, 1),
+(34, 15, 'staff', 'Bank Slip Verification', 'file-check', '/portal/payments/bank-slips', 20, 3, 1),
+(35, 15, 'staff', 'Payment Settings', 'settings', '/portal/payments/settings', 25, 4, 1),
+(36, 16, 'staff', 'Assigned Plans', 'clipboard-list', '/portal/action-plans', 21, 1, 1),
+(37, 16, 'staff', 'Adherence Tracking', 'activity', '/portal/adherence', 22, 2, 1),
+(38, 17, 'staff', 'Equipment', 'tool', '/portal/equipment', 7, 1, 1),
+(39, 17, 'staff', 'Facility Map', 'map', '/portal/facility-map', 23, 2, 1),
+(40, 18, 'staff', 'Reports', 'trending-up', '/portal/reports', 9, 1, 1),
+(41, 18, 'staff', 'At-Risk Members', 'alert-triangle', '/portal/reports/at-risk', 24, 2, 1),
+(42, 3, 'staff', 'eCommerce', 'package', NULL, NULL, 1, 1),
+(43, 42, 'staff', 'Orders', 'package', '/portal/orders', 5, 1, 1),
+(44, 42, 'staff', 'Products', 'box', '/portal/products', 4, 2, 1),
+(45, 42, 'staff', 'Categories', 'tag', '/portal/categories', 4, 3, 1),
+(46, NULL, 'member', 'Dashboard', 'home', '/member', NULL, 1, 1),
+(47, NULL, 'member', 'Membership', 'id-card', '/member/membership', NULL, 2, 1),
+(48, NULL, 'member', 'Analytics', 'bar-chart', '/member/analytics', NULL, 3, 1),
+(49, NULL, 'member', 'Classes', 'calendar', '/member/classes', NULL, 4, 1),
+(50, NULL, 'member', 'Messages', 'message-circle', '/member/messages', NULL, 5, 1);
+
+--
 -- Dumping data for table `orders`
 --
 
-INSERT INTO `orders` (`id`, `order_number`, `member_id`, `guest_name`, `guest_phone`, `placed_by`, `shipping_method_id`, `channel`, `shipping_cost`, `subtotal`, `discount_amount`, `tax_amount`, `total_amount`, `status`, `notes`, `cancelled_at`, `cancelled_reason`, `created_at`, `updated_at`) VALUES
-(15, 'ORD-SEED-0001', 11, NULL, NULL, 11, 1, 'online', 0.00, 6500.00, 0.00, 0.00, 6500.00, 'completed', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
-(16, 'ORD-SEED-0002', 11, NULL, NULL, 11, 2, 'online', 500.00, 23000.00, 0.00, 0.00, 23500.00, 'paid', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
-(17, 'ORD-SEED-0003', NULL, 'Walk-in Customer', '0771234567', 1, 1, 'in_store', 0.00, 6500.00, 0.00, 0.00, 6500.00, 'completed', 'In-store sale', NULL, NULL, '2026-09-21 11:26:27', '2026-09-23 10:23:30'),
-(18, 'ORD-SEED-0004', 11, NULL, NULL, 11, 1, 'online', 0.00, 11500.00, 0.00, 0.00, 11500.00, 'pending', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
-(19, 'ORD-SEED-0005', 11, NULL, NULL, 11, 1, 'online', 0.00, 6500.00, 0.00, 0.00, 6500.00, 'cancelled', NULL, '2026-09-21 11:26:27', 'payment not received', '2026-09-21 11:26:27', '2026-09-21 11:26:27');
+INSERT INTO `orders` (`id`, `order_number`, `member_id`, `guest_name`, `guest_phone`, `placed_by`, `shipping_method_id`, `channel`, `delivery_name`, `delivery_phone`, `delivery_address_line1`, `delivery_address_line2`, `delivery_city`, `delivery_postal_code`, `shipping_cost`, `subtotal`, `discount_amount`, `tax_amount`, `total_amount`, `status`, `notes`, `cancelled_at`, `cancelled_reason`, `created_at`, `updated_at`) VALUES
+(15, 'ORD-SEED-0001', 11, NULL, NULL, 11, 1, 'online', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 6500.00, 0.00, 0.00, 6500.00, 'completed', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
+(16, 'ORD-SEED-0002', 11, NULL, NULL, 11, 2, 'online', 'user2 example', '3456789238', '42 Temple Road', NULL, 'Colombo 05', '00500', 500.00, 23000.00, 0.00, 0.00, 23500.00, 'paid', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-11-28 16:55:34'),
+(17, 'ORD-SEED-0003', NULL, 'Walk-in Customer', '0771234567', 1, 1, 'in_store', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 6500.00, 0.00, 0.00, 6500.00, 'completed', 'In-store sale', NULL, NULL, '2026-09-21 11:26:27', '2026-09-23 10:23:30'),
+(18, 'ORD-SEED-0004', 11, NULL, NULL, 11, 1, 'online', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 11500.00, 0.00, 0.00, 11500.00, 'pending', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
+(19, 'ORD-SEED-0005', 11, NULL, NULL, 11, 1, 'online', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 6500.00, 0.00, 0.00, 6500.00, 'cancelled', NULL, '2026-09-21 11:26:27', 'payment not received', '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
+(20, 'ORD-SEED-0006', 1, NULL, NULL, 1, 2, 'online', 'user example', '5678901234', '17/3 Lake Drive', 'Apartment 4B', 'Kandy', '20000', 500.00, 2200.00, 0.00, 0.00, 2700.00, 'completed', 'Please call before delivery', NULL, NULL, '2026-09-24 12:38:00', '2026-09-26 16:10:00');
 
 --
 -- Dumping data for table `order_items`
@@ -295,7 +428,8 @@ INSERT INTO `order_items` (`id`, `order_id`, `product_variant_id`, `product_name
 (7, 16, 2, 'Whey Protein', '2kg', 11500.00, 2, 23000.00),
 (8, 17, 1, 'Whey Protein', '1kg', 6500.00, 1, 6500.00),
 (9, 18, 2, 'Whey Protein', '2kg', 11500.00, 1, 11500.00),
-(10, 19, 1, 'Whey Protein', '1kg', 6500.00, 1, 6500.00);
+(10, 19, 1, 'Whey Protein', '1kg', 6500.00, 1, 6500.00),
+(11, 20, 3, 'Gym T-Shirt', 'M / Black', 2200.00, 1, 2200.00);
 
 --
 -- Dumping data for table `order_payments`
@@ -304,20 +438,43 @@ INSERT INTO `order_items` (`id`, `order_id`, `product_variant_id`, `product_name
 INSERT INTO `order_payments` (`payment_id`, `order_id`) VALUES
 (3, 15),
 (4, 16),
-(5, 17);
+(5, 17),
+(12, 20);
+
+--
+-- Dumping data for table `order_status_history`
+--
+
+INSERT INTO `order_status_history` (`id`, `order_id`, `status`, `changed_by`, `note`, `changed_at`) VALUES
+(1, 15, 'confirmed', 8, NULL, '2026-09-21 11:30:00'),
+(2, 15, 'ready_for_pickup', 8, 'Packed and waiting at the front desk', '2026-09-21 15:00:00'),
+(3, 15, 'completed', 9, 'Collected by member', '2026-09-22 10:15:00'),
+(4, 16, 'confirmed', 8, 'Bank transfer verified', '2026-09-21 14:05:00'),
+(5, 17, 'confirmed', 9, 'In-store sale', '2026-09-21 11:26:27'),
+(6, 17, 'completed', 9, NULL, '2026-09-21 11:26:27'),
+(7, 19, 'cancelled', 8, 'payment not received', '2026-09-21 11:26:27'),
+(8, 20, 'confirmed', 8, NULL, '2026-09-24 12:45:00'),
+(9, 20, 'handed_for_delivery', 8, 'Courier: Pronto, tracking PX-55021', '2026-09-25 09:30:00'),
+(10, 20, 'completed', 8, 'Delivered', '2026-09-26 16:10:00');
 
 --
 -- Dumping data for table `payments`
 --
 
-INSERT INTO `payments` (`id`, `amount`, `method`, `verification_status`, `recorded_by`, `notes`, `created_at`) VALUES
-(1, 2200.00, 'cash', 'verified', 7, NULL, '2026-09-10 21:05:32'),
-(2, 2200.00, 'card', 'verified', 7, NULL, '2026-09-20 01:13:43'),
-(3, 6500.00, 'card', 'verified', 11, 'Sample data', '2026-09-21 11:26:27'),
-(4, 23500.00, 'bank_transfer', 'verified', 1, 'Sample data', '2026-09-21 11:26:27'),
-(5, 6500.00, 'cash', 'verified', 1, 'Sample data', '2026-09-21 11:26:27'),
-(6, 3500.00, 'cash', 'verified', 1, 'Sample PT session payment', '2026-09-21 11:26:27'),
-(7, 3500.00, 'card', 'verified', 1, 'Sample PT session payment', '2026-09-21 11:26:27');
+INSERT INTO `payments` (`id`, `amount`, `method`, `verification_status`, `payer_id`, `recorded_by`, `gateway`, `gateway_reference`, `verified_by`, `verified_at`, `notes`, `created_at`) VALUES
+(1, 2200.00, 'cash', 'verified', NULL, 7, NULL, NULL, NULL, NULL, NULL, '2026-09-10 21:05:32'),
+(2, 2200.00, 'card', 'verified', NULL, 7, NULL, NULL, NULL, NULL, NULL, '2026-09-20 01:13:43'),
+(3, 6500.00, 'card', 'verified', 11, 11, 'payhere', 'PH-320194857', NULL, NULL, 'Sample data', '2026-09-21 11:26:27'),
+(4, 23500.00, 'bank_transfer', 'verified', 11, 1, NULL, NULL, 7, '2026-09-21 14:02:00', 'Sample data', '2026-09-21 11:26:27'),
+(5, 6500.00, 'cash', 'verified', NULL, 1, NULL, NULL, NULL, NULL, 'Sample data', '2026-09-21 11:26:27'),
+(6, 3500.00, 'cash', 'verified', 1, 1, NULL, NULL, NULL, NULL, 'Sample PT session payment', '2026-09-21 11:26:27'),
+(7, 3500.00, 'card', 'verified', 11, 1, NULL, NULL, NULL, NULL, 'Sample PT session payment', '2026-09-21 11:26:27'),
+(8, 2000.00, 'cash', 'verified', 1, 9, NULL, NULL, NULL, NULL, 'Strength Foundations class fee', '2026-09-24 10:02:00'),
+(9, 1500.00, 'bank_transfer', 'pending_verification', 11, 11, NULL, NULL, NULL, NULL, 'Yoga Basics fee, bank slip uploaded', '2026-09-27 09:50:00'),
+(10, 5000.00, 'cash', 'verified', 17, 9, NULL, NULL, NULL, NULL, 'Basic plan, paid at front desk', '2026-09-17 08:30:00'),
+(11, 8500.00, 'card', 'verified', 27, 27, 'payhere', 'PH-320877104', NULL, NULL, 'Premium plan, paid online', '2026-09-20 09:14:00'),
+(12, 2700.00, 'card', 'verified', 1, 1, 'payhere', 'PH-321005562', NULL, NULL, 'Online order ORD-SEED-0006', '2026-09-24 12:40:00'),
+(13, 3500.00, 'other', 'verified', 28, 9, NULL, NULL, 7, '2026-09-21 15:00:00', 'Gift voucher GV-1042 redeemed for PT session', '2026-09-21 13:55:00');
 
 --
 -- Dumping data for table `permissions`
@@ -387,12 +544,24 @@ INSERT INTO `product_variants` (`id`, `product_id`, `size`, `color`, `sku`, `pri
 (4, 2, 'L', 'Black', 'TSHIRT-L-BLK', 2200.00, 10, 1, '2026-08-27 02:57:33');
 
 --
+-- Dumping data for table `pt_bookings`
+--
+
+INSERT INTO `pt_bookings` (`id`, `work_session_id`, `member_id`, `user_membership_id`, `fee`, `status`, `active_work_session_id`, `booked_by`, `created_at`, `updated_at`) VALUES
+(1, 14, 1, NULL, 3500.00, 'completed', 14, 9, '2026-09-21 11:20:00', '2026-09-25 15:35:00'),
+(2, 19, 11, NULL, 3500.00, 'booked', 19, 11, '2026-09-21 11:22:00', '2026-09-21 11:22:00'),
+(3, 25, 27, 7, 0.00, 'completed', 25, 9, '2026-09-22 09:00:00', '2026-09-28 14:50:00'),
+(4, 30, 13, NULL, 3500.00, 'cancelled', NULL, 13, '2026-09-23 18:00:00', '2026-09-26 08:15:00'),
+(5, 34, 28, NULL, 3500.00, 'no_show', 34, 9, '2026-09-19 10:00:00', '2026-09-21 15:00:00');
+
+--
 -- Dumping data for table `pt_session_payments`
 --
 
 INSERT INTO `pt_session_payments` (`payment_id`, `pt_booking_id`) VALUES
 (6, 1),
-(7, 2);
+(7, 2),
+(13, 5);
 
 --
 -- Dumping data for table `roles`
@@ -494,30 +663,87 @@ INSERT INTO `shipping_methods` (`id`, `key`, `name`, `base_cost`, `requires_addr
 (2, 'standard_delivery', 'Standard Delivery', 500.00, 1, 1);
 
 --
+-- Dumping data for table `staff_profiles`
+--
+
+INSERT INTO `staff_profiles` (`user_id`, `employee_id`, `hire_date`) VALUES
+(7, 'EMP-0001', '2025-01-06'),
+(8, 'EMP-0002', '2025-03-17'),
+(9, 'EMP-0003', '2025-05-02'),
+(10, 'EMP-0004', '2024-11-11'),
+(12, 'EMP-0005', '2025-08-01'),
+(20, 'EMP-0006', '2026-02-09'),
+(21, 'EMP-0007', '2026-04-20'),
+(22, 'EMP-0008', NULL);
+
+--
+-- Dumping data for table `stock_adjustments`
+--
+
+INSERT INTO `stock_adjustments` (`id`, `product_variant_id`, `quantity_change`, `stock_after`, `reason`, `notes`, `adjusted_by`, `created_at`) VALUES
+(1, 1, 22, 22, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(2, 1, -1, 21, 'sale', 'ORD-SEED-0001', NULL, '2026-09-21 11:26:27'),
+(3, 1, -1, 20, 'sale', 'ORD-SEED-0003 (in store)', 9, '2026-09-21 11:26:27'),
+(4, 1, -1, 19, 'sale', 'ORD-SEED-0005', NULL, '2026-09-21 11:26:27'),
+(5, 1, 1, 20, 'return', 'ORD-SEED-0005 cancelled, stock restored', 8, '2026-09-21 11:30:00'),
+(6, 2, 13, 13, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(7, 2, -2, 11, 'sale', 'ORD-SEED-0002', NULL, '2026-09-21 11:26:27'),
+(8, 2, -1, 10, 'sale', 'ORD-SEED-0004', NULL, '2026-09-21 11:26:27'),
+(9, 3, 16, 16, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(10, 3, -1, 15, 'sale', 'ORD-SEED-0006', NULL, '2026-09-24 12:38:00'),
+(11, 4, 12, 12, 'restock', 'Opening stock', 8, '2026-08-27 03:00:00'),
+(12, 4, -1, 11, 'damaged', 'Print defect, removed from sale', 8, '2026-09-05 14:00:00'),
+(13, 4, -1, 10, 'correction', 'Stock count found one fewer than recorded', 8, '2026-09-15 17:00:00');
+
+--
+-- Dumping data for table `support_tickets`
+--
+
+INSERT INTO `support_tickets` (`id`, `member_id`, `subject`, `status`, `assigned_to`, `created_at`, `updated_at`) VALUES
+(1, 1, 'Locker 23 will not lock', 'open', NULL, '2026-09-28 07:45:00', '2026-09-28 07:45:00'),
+(2, 11, 'Bank slip uploaded but class still unpaid', 'in_progress', 9, '2026-09-27 10:05:00', '2026-09-27 11:20:00'),
+(3, 17, 'Cannot see my membership end date', 'resolved', 9, '2026-09-20 16:00:00', '2026-09-21 09:10:00'),
+(4, 18, 'Request refund for cancelled Premium plan', 'closed', 7, '2026-09-13 12:00:00', '2026-09-16 15:30:00');
+
+--
+-- Dumping data for table `support_ticket_messages`
+--
+
+INSERT INTO `support_ticket_messages` (`id`, `ticket_id`, `sender_id`, `message`, `created_at`) VALUES
+(1, 1, 1, 'The lock on locker 23 in the men\'s changing room is jammed.', '2026-09-28 07:45:00'),
+(2, 2, 11, 'I uploaded my bank slip for Yoga Basics yesterday but it still shows unpaid.', '2026-09-27 10:05:00'),
+(3, 2, 9, 'Thanks, we have passed it to the payments team to verify. It usually takes one working day.', '2026-09-27 11:20:00'),
+(4, 3, 17, 'My membership page does not show when my plan ends.', '2026-09-20 16:00:00'),
+(5, 3, 9, 'Fixed. Your Basic plan ends on 17 October. Please refresh the page.', '2026-09-21 09:05:00'),
+(6, 3, 17, 'I can see it now, thank you!', '2026-09-21 09:10:00'),
+(7, 4, 18, 'I cancelled my Premium plan on day one. Can I get a refund?', '2026-09-13 12:00:00'),
+(8, 4, 7, 'A partial refund has been issued to your card. Closing this ticket.', '2026-09-16 15:30:00');
+
+--
 -- Dumping data for table `users`
 --
 
-INSERT INTO `users` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `profile_image`, `password_hash`, `role_id`, `created_at`) VALUES
-(1, 'user', 'example', 'userexample@example.com', '5678901234', 'uploads/profiles/profile_1.jpg', '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, '2026-08-27 02:50:10'),
-(7, 'superadmin', 'example', 'superadminexample@example.com', '1234567890', 'uploads/profiles/profile_2.jpg', '$2y$10$vH7dpzSMdaI4ghzbB82I7.1AK5994gqr8TmRWNgho6HpB8JdMNQii', 3, '2026-08-26 05:32:54'),
-(8, 'ecomadmin', 'example', 'ecomadminexample@example.com', '2345678901', 'uploads/profiles/profile_3.jpg', '$2y$10$XCi2RjLD/Xdybxsx.mDBD.BlpvXa/Bus7qOLIrnXQ1Wk6P0q3wMEy', 2, '2026-08-26 05:35:00'),
-(9, 'receptionist', 'example', 'receptionistexample@example.com', '3456789012', 'uploads/profiles/profile_4.jpg', '$2y$10$qzT2/JMMGkayLBh7Z4BtPOfWu0gUMszhv2MdzmuuYRZyEWYsd/M1u', 1, '2026-08-26 05:36:54'),
-(10, 'manager', 'example', 'managerexample@example.com', '4567890123', 'uploads/profiles/profile_5.jpg', '$2y$10$.ZIbxS9yuZrTyCE.9CaiPegHkgfPw1t4l1/zs26Gnyl3Vkk3DZ3By', 4, '2026-08-26 05:37:58'),
-(11, 'user2', 'example', 'userexample1@example.com', '3456789238', 'uploads/profiles/profile_6.jpg', '$2y$10$0uWEGx/MYI6I/qUHtlNgo.0HfLP7tXiuKm/GdEHYViAr0bEz.Apgu', NULL, '2026-08-27 02:56:38'),
-(12, 'Instructor', 'One', 'instructorexample@example.com', '077 123 4567', 'uploads/profiles/profile_2.jpg', '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, '2026-09-23 06:19:24'),
-(13, 'Tharusha', 'Devindu', 'tharusha@example.com', '1234567890', 'uploads/profiles/profile_5.jpg', '$2y$10$epK44fLMwgzpZwcXNtYE8uWnHCixffQNS.7AVFz//V0IxV.ZHD2qG', NULL, '2026-09-27 11:40:50'),
-(17, 'Nisal', 'Paranawithana', 'nisal@gmail.com', '0714567890', 'uploads/profiles/profile_5.jpg', '$2y$10$d1Yz1Dw13R5451vlS82vy.v8HVswY5.FenDx3XMzRqTGIt6UMxAF.', NULL, '2026-09-27 15:51:32'),
-(18, 'Manuja', 'Nirmal', 'manuja@gmail.com', '0713456789', 'uploads/profiles/profile_3.jpg', '$2y$10$IABBOrCTWU61oeBngd18peljqjDO7SGQqC8bctYq5MOmqOvGN27BK', NULL, '2026-09-27 15:56:43'),
-(19, 'Melani', 'Muthumini', 'melani@gmail.com', '0789651234', 'uploads/profiles/profile_3.jpg', '$2y$10$EkCGESE4cHJ.KsaT1qEK8eKnyhsUQPFA38ZVFaGbxGWN1cjEs8bvm', NULL, '2026-09-27 15:58:25'),
-(20, 'Maya', 'Thompson', 'maya.thompson@example.com', '077 234 5678', NULL, '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, '2026-09-23 11:55:00'),
-(21, 'Jordan', 'Lee', 'jordan.lee@example.com', '077 345 6789', NULL, '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, '2026-09-23 11:56:00'),
-(22, 'Priya', 'Nair', 'priya.nair@example.com', '077 456 7890', NULL, '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, '2026-09-23 11:57:00'),
-(23, '', '', 'kjkjk@gmail.com', '', NULL, '$2y$10$Jr42vxeUzXdvxZkRPBHEdOcY/nFR4Yv9iuAH5HBwVYg5qJeuhGqkO', NULL, '2026-09-28 04:42:49'),
-(24, '', '', 'yasa@gmail.com', '', NULL, '$2y$10$6SiOMUOPBVHp388MENU3hO5.yCAAhTtVHtqjiEtARnAUD7O4m1Xlm', NULL, '2026-09-28 04:43:19'),
-(26, 'nimal', 'del', 'nimaldel@gmail.comy', '+94766424009', NULL, '$2y$10$DiJdl266Fkhqk5pDIzC/jOp9sCADgWsYUFerHwHQyZ2ZewqL1l.1a', NULL, '2026-09-28 04:53:31'),
-(27, 'Kasun', 'Perera', 'kasun.perera@example.com', '077 567 8901', NULL, '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, '2026-09-10 03:00:00'),
-(28, 'Nimali', 'Fernando', 'nimali.fernando@example.com', '077 678 9012', NULL, '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, '2026-09-12 12:15:00'),
-(29, 'Dinesh', 'Silva', 'dinesh.silva@example.com', '077 789 0123', NULL, '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, '2026-09-18 00:50:00');
+INSERT INTO `users` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `profile_image`, `password_hash`, `role_id`, `status`, `created_at`, `updated_at`) VALUES
+(1, 'user', 'example', 'userexample@example.com', '5678901234', 'uploads/profiles/profile_1.jpg', '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, 'active', '2026-08-27 02:50:10', '2026-08-27 02:50:10'),
+(7, 'superadmin', 'example', 'superadminexample@example.com', '1234567890', 'uploads/profiles/profile_2.jpg', '$2y$10$vH7dpzSMdaI4ghzbB82I7.1AK5994gqr8TmRWNgho6HpB8JdMNQii', 3, 'active', '2026-08-26 05:32:54', '2026-08-26 05:32:54'),
+(8, 'ecomadmin', 'example', 'ecomadminexample@example.com', '2345678901', 'uploads/profiles/profile_3.jpg', '$2y$10$XCi2RjLD/Xdybxsx.mDBD.BlpvXa/Bus7qOLIrnXQ1Wk6P0q3wMEy', 2, 'active', '2026-08-26 05:35:00', '2026-08-26 05:35:00'),
+(9, 'receptionist', 'example', 'receptionistexample@example.com', '3456789012', 'uploads/profiles/profile_4.jpg', '$2y$10$qzT2/JMMGkayLBh7Z4BtPOfWu0gUMszhv2MdzmuuYRZyEWYsd/M1u', 1, 'active', '2026-08-26 05:36:54', '2026-08-26 05:36:54'),
+(10, 'manager', 'example', 'managerexample@example.com', '4567890123', 'uploads/profiles/profile_5.jpg', '$2y$10$.ZIbxS9yuZrTyCE.9CaiPegHkgfPw1t4l1/zs26Gnyl3Vkk3DZ3By', 4, 'active', '2026-08-26 05:37:58', '2026-08-26 05:37:58'),
+(11, 'user2', 'example', 'userexample1@example.com', '3456789238', 'uploads/profiles/profile_6.jpg', '$2y$10$0uWEGx/MYI6I/qUHtlNgo.0HfLP7tXiuKm/GdEHYViAr0bEz.Apgu', NULL, 'active', '2026-08-27 02:56:38', '2026-08-27 02:56:38'),
+(12, 'Instructor', 'One', 'instructorexample@example.com', '077 123 4567', 'uploads/profiles/profile_2.jpg', '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, 'active', '2026-09-23 06:19:24', '2026-09-23 06:19:24'),
+(13, 'Tharusha', 'Devindu', 'tharusha@example.com', '1234567890', 'uploads/profiles/profile_5.jpg', '$2y$10$epK44fLMwgzpZwcXNtYE8uWnHCixffQNS.7AVFz//V0IxV.ZHD2qG', NULL, 'active', '2026-09-27 11:40:50', '2026-09-27 11:40:50'),
+(17, 'Nisal', 'Paranawithana', 'nisal@gmail.com', '0714567890', 'uploads/profiles/profile_5.jpg', '$2y$10$d1Yz1Dw13R5451vlS82vy.v8HVswY5.FenDx3XMzRqTGIt6UMxAF.', NULL, 'active', '2026-09-27 15:51:32', '2026-09-27 15:51:32'),
+(18, 'Manuja', 'Nirmal', 'manuja@gmail.com', '0713456789', 'uploads/profiles/profile_3.jpg', '$2y$10$IABBOrCTWU61oeBngd18peljqjDO7SGQqC8bctYq5MOmqOvGN27BK', NULL, 'active', '2026-09-27 15:56:43', '2026-09-27 15:56:43'),
+(19, 'Melani', 'Muthumini', 'melani@gmail.com', '0789651234', 'uploads/profiles/profile_3.jpg', '$2y$10$EkCGESE4cHJ.KsaT1qEK8eKnyhsUQPFA38ZVFaGbxGWN1cjEs8bvm', NULL, 'active', '2026-09-27 15:58:25', '2026-09-27 15:58:25'),
+(20, 'Maya', 'Thompson', 'maya.thompson@example.com', '077 234 5678', NULL, '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, 'active', '2026-09-23 11:55:00', '2026-09-23 11:55:00'),
+(21, 'Jordan', 'Lee', 'jordan.lee@example.com', '077 345 6789', NULL, '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, 'active', '2026-09-23 11:56:00', '2026-09-23 11:56:00'),
+(22, 'Priya', 'Nair', 'priya.nair@example.com', '077 456 7890', NULL, '$2y$10$TYCdOhNEF9QcfWyxJdcFEu8bJ8OI5l/g3hiNDNdpdqSMMW6x3FHtC', 5, 'active', '2026-09-23 11:57:00', '2026-09-23 11:57:00'),
+(23, '', '', 'kjkjk@gmail.com', '', NULL, '$2y$10$Jr42vxeUzXdvxZkRPBHEdOcY/nFR4Yv9iuAH5HBwVYg5qJeuhGqkO', NULL, 'inactive', '2026-09-28 04:42:49', '2026-10-01 09:00:00'),
+(24, '', '', 'yasa@gmail.com', '', NULL, '$2y$10$6SiOMUOPBVHp388MENU3hO5.yCAAhTtVHtqjiEtARnAUD7O4m1Xlm', NULL, 'suspended', '2026-09-28 04:43:19', '2026-10-01 09:05:00'),
+(26, 'nimal', 'del', 'nimaldel@gmail.comy', '+94766424009', NULL, '$2y$10$DiJdl266Fkhqk5pDIzC/jOp9sCADgWsYUFerHwHQyZ2ZewqL1l.1a', NULL, 'active', '2026-09-28 04:53:31', '2026-09-28 04:53:31'),
+(27, 'Kasun', 'Perera', 'kasun.perera@example.com', '077 567 8901', NULL, '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, 'active', '2026-09-10 03:00:00', '2026-09-10 03:00:00'),
+(28, 'Nimali', 'Fernando', 'nimali.fernando@example.com', '077 678 9012', NULL, '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, 'active', '2026-09-12 12:15:00', '2026-09-12 12:15:00'),
+(29, 'Dinesh', 'Silva', 'dinesh.silva@example.com', '077 789 0123', NULL, '$2y$10$wxFiQdTzAHDHi.X1Cq3Jk.1xzVqcQBHZpWrq7Pz43GB5kUrd8nW72', NULL, 'active', '2026-09-18 00:50:00', '2026-09-18 00:50:00');
 
 --
 -- Dumping data for table `user_memberships`
@@ -526,7 +752,8 @@ INSERT INTO `users` (`id`, `first_name`, `last_name`, `email`, `phone_number`, `
 INSERT INTO `user_memberships` (`id`, `user_id`, `plan_id`, `start_date`, `end_date`, `status`, `created_at`) VALUES
 (4, 17, 1, '2026-09-17', '2026-10-17', 'ACTIVE', '2026-09-27 16:00:25'),
 (5, 19, 1, '2026-07-29', '2026-08-28', 'EXPIRED', '2026-09-27 16:00:25'),
-(6, 18, 2, '2026-09-12', '2026-10-12', 'CANCELLED', '2026-09-27 16:00:25');
+(6, 18, 2, '2026-09-12', '2026-10-12', 'CANCELLED', '2026-09-27 16:00:25'),
+(7, 27, 2, '2026-09-20', '2026-10-20', 'ACTIVE', '2026-09-20 09:15:00');
 
 --
 -- Dumping data for table `workout_logs`
@@ -689,6 +916,7 @@ INSERT INTO `work_sessions` (`id`, `instructor_id`, `session_type`, `session_dat
 
 INSERT INTO `work_session_series` (`id`, `frequency`, `weekdays`, `repeat_until`, `created_by`, `created_at`) VALUES
 (1, 'weekly', '1,3', '2026-10-31', 7, '2026-09-27 19:15:01');
+SET FOREIGN_KEY_CHECKS=1;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
