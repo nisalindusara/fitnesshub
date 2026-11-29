@@ -12,11 +12,17 @@ class Attendance extends Model
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
-    public function checkIn(int $userId, ?int $classId): int|false
+    public function checkIn(int $userId, ?int $classSessionId, ?int $recordedBy, string $method = 'manual'): int|false
     {
-        $query = "INSERT INTO attendance (user_id, class_id) VALUES (:user_id, :class_id)";
+        $query = "INSERT INTO attendance (user_id, class_session_id, method, recorded_by)
+                    VALUES (:user_id, :class_session_id, :method, :recorded_by)";
         $stmt = $this->db->prepare($query);
-        return $stmt->execute([':user_id' => $userId, ':class_id' => $classId])
+        return $stmt->execute([
+            ':user_id'          => $userId,
+            ':class_session_id' => $classSessionId,
+            ':method'           => $method,
+            ':recorded_by'      => $recordedBy,
+        ])
             ? (int) $this->db->lastInsertId()
             : false;
     }

@@ -27,15 +27,15 @@ class AttendanceController extends Controller
         $options = [];
         if ($hasActiveMembership) {
             $options[] = [
-                'type'     => 'membership',
-                'class_id' => null,
+                'type'             => 'membership',
+                'class_session_id' => null,
                 'label'    => 'Gym session (' . $membership['plan_name'] . ')',
             ];
         }
         foreach ($classesToday as $c) {
             $options[] = [
-                'type'     => 'class',
-                'class_id' => (int) $c['class_id'],
+                'type'             => 'class',
+                'class_session_id' => (int) $c['class_session_id'],
                 'label'    => $c['name'] . ' — ' . date('g:i A', strtotime($c['start_time'])),
             ];
         }
@@ -59,10 +59,12 @@ class AttendanceController extends Controller
     {
         header('Content-Type: application/json');
         $memberId = (int) ($_POST['member_id'] ?? 0);
-        $classId = isset($_POST['class_id']) && $_POST['class_id'] !== '' ? (int) $_POST['class_id'] : null;
+        $classSessionId = isset($_POST['class_session_id']) && $_POST['class_session_id'] !== ''
+            ? (int) $_POST['class_session_id'] : null;
+        $recordedBy = isset($_SESSION['user_id']) ? (int) $_SESSION['user_id'] : null;
 
         try {
-            (new AttendanceService())->markCheckIn($memberId, $classId);
+            (new AttendanceService())->markCheckIn($memberId, $classSessionId, $recordedBy);
         } catch (InvalidArgumentException $e) {
             http_response_code(422);
             echo json_encode(['error' => $e->getMessage()]);
