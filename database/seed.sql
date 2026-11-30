@@ -645,6 +645,16 @@ INSERT INTO `meal_plan_requests` (`id`, `member_id`, `instructor_id`, `goal`, `n
 (3, 18, 12, 'Endurance', 'Training for the Colombo marathon. No seafood.', 'pending', '2026-09-24 21:15:00'),
 (4, 16, 13, 'Muscle gain', 'Asked Maya as well for a second opinion.', 'pending', '2026-09-27 19:10:00');
 
+--
+-- Facility zones: the areas of The Fitness Hub floor.
+--
+INSERT INTO `facility_zones` (`id`, `name`, `location`, `capacity`, `description`, `status`) VALUES
+(1, 'Cardio zone', 'Ground floor, east', 30, 'Treadmills, bikes, rowers and cross-trainers.', 'open'),
+(2, 'Free weights', 'Ground floor, west', 25, 'Dumbbells, barbells, benches and squat racks.', 'open'),
+(3, 'Machines', 'First floor', 20, 'Selectorised and plate-loaded strength machines.', 'open'),
+(4, 'Studio A', 'First floor', 20, 'Group classes and strength foundations sessions.', 'open'),
+(5, 'Studio C', 'First floor', 15, 'Spin studio.', 'closed');
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
