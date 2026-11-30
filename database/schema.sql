@@ -946,6 +946,32 @@ CREATE TABLE `messages` (
   CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+-- Equipment module: facility zones (areas of the gym such as the cardio zone
+-- or a studio). Equipment and the facility map are placed in a zone.
+-- --------------------------------------------------------
+
+DROP TABLE IF EXISTS `facility_zones`;
+
+--
+-- Table structure for table `facility_zones`
+-- `capacity` is the most people the zone holds at once. A closed zone stays
+-- listed (e.g. during repairs) but isn't counted as available.
+--
+CREATE TABLE `facility_zones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) NOT NULL,
+  `location` varchar(100) NOT NULL,
+  `capacity` smallint(5) UNSIGNED NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `status` enum('open','closed') NOT NULL DEFAULT 'open',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_facility_zones_name` (`name`),
+  KEY `idx_facility_zones_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

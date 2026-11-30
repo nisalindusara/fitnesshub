@@ -1477,6 +1477,42 @@ INSERT INTO `meal_plan_requests` (`id`, `member_id`, `instructor_id`, `goal`, `n
 (3, 18, 12, 'Endurance', 'Training for the Colombo marathon. No seafood.', 'pending', '2026-09-24 21:15:00'),
 (4, 16, 13, 'Muscle gain', 'Asked Maya as well for a second opinion.', 'pending', '2026-09-27 19:10:00');
 
+-- --------------------------------------------------------
+-- Equipment module: facility zones (areas of the gym such as the cardio zone
+-- or a studio). Equipment and the facility map are placed in a zone.
+-- --------------------------------------------------------
+
+DROP TABLE IF EXISTS `facility_zones`;
+
+--
+-- Table structure for table `facility_zones`
+-- `capacity` is the most people the zone holds at once. A closed zone stays
+-- listed (e.g. during repairs) but isn't counted as available.
+--
+CREATE TABLE `facility_zones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) NOT NULL,
+  `location` varchar(100) NOT NULL,
+  `capacity` smallint(5) UNSIGNED NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `status` enum('open','closed') NOT NULL DEFAULT 'open',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_facility_zones_name` (`name`),
+  KEY `idx_facility_zones_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Facility zones: the areas of The Fitness Hub floor.
+--
+INSERT INTO `facility_zones` (`id`, `name`, `location`, `capacity`, `description`, `status`) VALUES
+(1, 'Cardio zone', 'Ground floor, east', 30, 'Treadmills, bikes, rowers and cross-trainers.', 'open'),
+(2, 'Free weights', 'Ground floor, west', 25, 'Dumbbells, barbells, benches and squat racks.', 'open'),
+(3, 'Machines', 'First floor', 20, 'Selectorised and plate-loaded strength machines.', 'open'),
+(4, 'Studio A', 'First floor', 20, 'Group classes and strength foundations sessions.', 'open'),
+(5, 'Studio C', 'First floor', 15, 'Spin studio.', 'closed');
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
