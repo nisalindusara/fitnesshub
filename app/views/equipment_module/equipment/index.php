@@ -120,8 +120,9 @@ $formatDate = fn(?string $date) => $date ? date('M j, Y', strtotime($date)) : nu
                                     </td>
                                     <td><?= htmlspecialchars($item['zone_name']) ?></td>
                                     <td class="eq-nowrap">
-                                        <?php $serviced = $formatDate($item['last_serviced']); ?>
-                                        <?= $serviced ? htmlspecialchars($serviced) : '<span class="eq-status--muted">Not yet</span>' ?>
+                                        <?php $serviced = $formatDate($item['last_service_date']); ?>
+                                        <a class="eq-link<?= $serviced ? '' : ' eq-status--muted' ?>" href="/portal/maintenance?equipment=<?= (int) $item['id'] ?>"
+                                           title="Service history"><?= $serviced ? htmlspecialchars($serviced) : 'Not yet' ?></a>
                                     </td>
                                     <td>
                                         <span class="eq-status eq-status--<?= $statusTone[$item['status']] ?? 'muted' ?>">

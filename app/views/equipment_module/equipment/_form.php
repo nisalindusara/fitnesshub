@@ -108,7 +108,7 @@ $f = array_combine($fieldNames, array_map($field, $fieldNames));
                 <label class="eq-label" for="last_serviced">Last serviced <span class="eq-optional">(optional)</span></label>
                 <input class="<?= $f['last_serviced']['class'] ?>" id="last_serviced" name="last_serviced" type="date" max="<?= htmlspecialchars($today) ?>"
                        value="<?= $value('last_serviced') ?>"<?= $f['last_serviced']['aria'] ?>>
-                <?= $f['last_serviced']['error'] ?>
+                <?= $f['last_serviced']['error'] ?: '<p class="eq-hint">Only for a service before it was logged in Maintenance.</p>' ?>
             </div>
         </div>
 

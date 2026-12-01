@@ -1,7 +1,8 @@
 /* Page shell, header, buttons, list tables, delete dialog and form fields shared by the
    equipment-module screens.
    Used by: equipment/index, equipment/create, equipment/edit,
-            facility_zones/index, facility_zones/create, facility_zones/edit. */
+            facility_zones/index, facility_zones/create, facility_zones/edit,
+            maintenance/index, maintenance/create, maintenance/edit. */
 
 .eq-page {
     font-family: var(--fh-font-inter);
@@ -392,6 +393,17 @@ textarea.eq-input {
 
 .eq-nowrap {
     white-space: nowrap;
+}
+
+.eq-link {
+    color: inherit;
+    text-decoration: underline;
+    text-decoration-color: var(--fh-neutral-870-a20);
+    text-underline-offset: 3px;
+}
+
+.eq-link:hover {
+    text-decoration-color: currentColor;
 }
 
 .eq-name {

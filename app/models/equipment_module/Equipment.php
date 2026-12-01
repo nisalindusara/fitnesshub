@@ -19,9 +19,15 @@ class Equipment extends Model
         'out_of_order'  => 'Out of order',
     ];
 
+    // last_serviced: the date typed on the equipment form (for services before they were logged).
+    // last_service_date: the newer of that date and the item's latest maintenance record.
     private const COLUMNS = "e.id, e.name, e.category, e.zone_id, e.brand, e.purchase_date,
                              e.last_serviced, e.status, e.notes, e.created_at, e.updated_at,
-                             z.name AS zone_name";
+                             z.name AS zone_name,
+                             NULLIF(GREATEST(
+                                 COALESCE(e.last_serviced, '1000-01-01'),
+                                 COALESCE((SELECT MAX(m.service_date) FROM equipment_maintenance m WHERE m.equipment_id = e.id), '1000-01-01')
+                             ), '1000-01-01') AS last_service_date";
 
     /** $filters: search, zone_id, category, status (empty = no filter). */
     public function getAll(array $filters = []): array

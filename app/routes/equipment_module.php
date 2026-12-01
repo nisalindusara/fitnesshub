@@ -18,3 +18,11 @@ $router->post('/portal/facility-zones/store', [FacilityZoneController::class, 's
 $router->get('/portal/facility-zones/edit', [FacilityZoneController::class, 'edit'], 'manage_equipment');
 $router->post('/portal/facility-zones/update', [FacilityZoneController::class, 'update'], 'manage_equipment');
 $router->post('/portal/facility-zones/delete', [FacilityZoneController::class, 'delete'], 'manage_equipment');
+
+// Maintenance records (service history of each piece of equipment)
+$router->get('/portal/maintenance', [MaintenanceController::class, 'index'], 'manage_equipment');
+$router->get('/portal/maintenance/create', [MaintenanceController::class, 'create'], 'manage_equipment');
+$router->post('/portal/maintenance/store', [MaintenanceController::class, 'store'], 'manage_equipment');
+$router->get('/portal/maintenance/edit', [MaintenanceController::class, 'edit'], 'manage_equipment');
+$router->post('/portal/maintenance/update', [MaintenanceController::class, 'update'], 'manage_equipment');
+$router->post('/portal/maintenance/delete', [MaintenanceController::class, 'delete'], 'manage_equipment');

@@ -951,6 +951,7 @@ CREATE TABLE `messages` (
 -- or a studio). Equipment and the facility map are placed in a zone.
 -- --------------------------------------------------------
 
+DROP TABLE IF EXISTS `equipment_maintenance`;
 DROP TABLE IF EXISTS `equipment`;
 DROP TABLE IF EXISTS `facility_zones`;
 
@@ -993,6 +994,27 @@ CREATE TABLE `equipment` (
   KEY `idx_equipment_status` (`status`),
   KEY `fk_equipment_zone` (`zone_id`),
   CONSTRAINT `fk_equipment_zone` FOREIGN KEY (`zone_id`) REFERENCES `facility_zones` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Table structure for table `equipment_maintenance` (service history: one row per service, repair or inspection)
+-- Deleting a piece of equipment deletes its history too (ON DELETE CASCADE).
+-- The equipment list shows the newest service_date here as the item's last serviced date.
+--
+CREATE TABLE `equipment_maintenance` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `equipment_id` int(11) NOT NULL,
+  `service_date` date NOT NULL,
+  `type` enum('routine','repair','inspection') NOT NULL,
+  `description` varchar(255) NOT NULL,
+  `performed_by` varchar(100) DEFAULT NULL,
+  `cost` decimal(10,2) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_service_date` (`service_date`),
+  KEY `fk_maintenance_equipment` (`equipment_id`),
+  CONSTRAINT `fk_maintenance_equipment` FOREIGN KEY (`equipment_id`) REFERENCES `equipment` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
 COMMIT;

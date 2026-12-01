@@ -68,6 +68,7 @@ $navItems = [
 
     ['section' => 'Operations', 'label' => 'Facility', 'icon' => 'tool', 'children' => [
         ['label' => 'Equipment', 'icon' => 'tool', 'route' => '/portal/equipment', 'permission' => 'manage_equipment'],
+        ['label' => 'Maintenance', 'icon' => 'tool', 'route' => '/portal/maintenance', 'permission' => 'manage_equipment'],
         ['label' => 'Facility Zones', 'icon' => 'map', 'route' => '/portal/facility-zones', 'permission' => 'manage_equipment'],
         ['label' => 'Facility Map', 'icon' => 'map', 'route' => '/portal/facility-map', 'permission' => 'view_facility_map'],
     ]],
