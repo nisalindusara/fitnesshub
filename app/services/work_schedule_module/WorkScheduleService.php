@@ -37,7 +37,7 @@ class WorkScheduleService
     /** The Mon–Sun week containing $anyDate (default: this week) and its sessions. */
     public function week(?string $anyDate): array
     {
-        $day = $this->parseDate((string) $anyDate) ?? new DateTimeImmutable('today');
+        $day = $this->parseDate((string) $anyDate) ?? new DateTimeImmutable('today', new DateTimeZone('Asia/Colombo'));
         $monday = $day->modify('-' . ((int) $day->format('N') - 1) . ' days');
         $sunday = $monday->modify('+6 days');
 
@@ -46,6 +46,28 @@ class WorkScheduleService
             'sunday'      => $sunday,
             'sessions'    => $this->sessions->between($monday->format('Y-m-d'), $sunday->format('Y-m-d')),
             'instructors' => $this->sessions->instructors(),
+        ];
+    }
+
+    /** Same week boundaries and stored occurrences as the admin calendar, but only one instructor. */
+    public function instructorWeek(int $instructorId, ?string $anyDate, ?LeaveRequest $leaveRequests = null): array
+    {
+        if ($instructorId <= 0) {
+            throw new InvalidArgumentException('Invalid instructor.');
+        }
+        $today = new DateTimeImmutable('today', new DateTimeZone('Asia/Colombo'));
+        $day = $this->parseDate((string) $anyDate) ?? $today;
+        $monday = $day->modify('-' . ((int) $day->format('N') - 1) . ' days');
+        $sunday = $monday->modify('+6 days');
+        $from = $monday->format('Y-m-d');
+        $to = $sunday->format('Y-m-d');
+        $requests = $leaveRequests ?? new LeaveRequest();
+        return [
+            'monday' => $monday,
+            'sunday' => $sunday,
+            'today' => $today->format('Y-m-d'),
+            'sessions' => $this->sessions->ownScheduleBetween($instructorId, $from, $to),
+            'leaves' => $requests->approvedForInstructorBetween($instructorId, $from, $to),
         ];
     }
 
@@ -263,6 +285,9 @@ class WorkScheduleService
 
     private function parseDate(string $value): ?DateTimeImmutable
     {
+        if (!preg_match('/^\d{4}-\d{2}-\d{2}$/D', $value)) {
+            return null;
+        }
         $date = DateTimeImmutable::createFromFormat('!Y-m-d', $value);
         return $date && $date->format('Y-m-d') === $value ? $date : null;
     }
