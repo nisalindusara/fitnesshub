@@ -946,6 +946,77 @@ CREATE TABLE `messages` (
   CONSTRAINT `fk_msg_receiver` FOREIGN KEY (`receiver_id`) REFERENCES `users` (`id`) ON DELETE CASCADE
 ) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
 
+-- --------------------------------------------------------
+-- Equipment module: facility zones (areas of the gym such as the cardio zone
+-- or a studio). Equipment and the facility map are placed in a zone.
+-- --------------------------------------------------------
+
+DROP TABLE IF EXISTS `equipment_maintenance`;
+DROP TABLE IF EXISTS `equipment`;
+DROP TABLE IF EXISTS `facility_zones`;
+
+--
+-- Table structure for table `facility_zones`
+-- `capacity` is the most people the zone holds at once. A closed zone stays
+-- listed (e.g. during repairs) but isn't counted as available.
+--
+CREATE TABLE `facility_zones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) NOT NULL,
+  `location` varchar(100) NOT NULL,
+  `capacity` smallint(5) UNSIGNED NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `status` enum('open','closed') NOT NULL DEFAULT 'open',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_facility_zones_name` (`name`),
+  KEY `idx_facility_zones_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Table structure for table `equipment` (one machine or piece of gear, placed in a facility zone)
+-- A zone that still has equipment can't be deleted (ON DELETE RESTRICT).
+--
+CREATE TABLE `equipment` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `category` enum('cardio','strength_machine','free_weights','functional','other') NOT NULL,
+  `zone_id` int(11) NOT NULL,
+  `brand` varchar(60) DEFAULT NULL,
+  `purchase_date` date DEFAULT NULL,
+  `last_serviced` date DEFAULT NULL,
+  `status` enum('working','needs_service','out_of_order') NOT NULL DEFAULT 'working',
+  `notes` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_equipment_status` (`status`),
+  KEY `fk_equipment_zone` (`zone_id`),
+  CONSTRAINT `fk_equipment_zone` FOREIGN KEY (`zone_id`) REFERENCES `facility_zones` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Table structure for table `equipment_maintenance` (service history: one row per service, repair or inspection)
+-- Deleting a piece of equipment deletes its history too (ON DELETE CASCADE).
+-- The equipment list shows the newest service_date here as the item's last serviced date.
+--
+CREATE TABLE `equipment_maintenance` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `equipment_id` int(11) NOT NULL,
+  `service_date` date NOT NULL,
+  `type` enum('routine','repair','inspection') NOT NULL,
+  `description` varchar(255) NOT NULL,
+  `performed_by` varchar(100) DEFAULT NULL,
+  `cost` decimal(10,2) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_service_date` (`service_date`),
+  KEY `fk_maintenance_equipment` (`equipment_id`),
+  CONSTRAINT `fk_maintenance_equipment` FOREIGN KEY (`equipment_id`) REFERENCES `equipment` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;

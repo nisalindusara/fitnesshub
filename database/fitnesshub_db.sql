@@ -1477,6 +1477,108 @@ INSERT INTO `meal_plan_requests` (`id`, `member_id`, `instructor_id`, `goal`, `n
 (3, 18, 12, 'Endurance', 'Training for the Colombo marathon. No seafood.', 'pending', '2026-09-24 21:15:00'),
 (4, 16, 13, 'Muscle gain', 'Asked Maya as well for a second opinion.', 'pending', '2026-09-27 19:10:00');
 
+-- --------------------------------------------------------
+-- Equipment module: facility zones (areas of the gym such as the cardio zone
+-- or a studio). Equipment and the facility map are placed in a zone.
+-- --------------------------------------------------------
+
+DROP TABLE IF EXISTS `equipment_maintenance`;
+DROP TABLE IF EXISTS `equipment`;
+DROP TABLE IF EXISTS `facility_zones`;
+
+--
+-- Table structure for table `facility_zones`
+-- `capacity` is the most people the zone holds at once. A closed zone stays
+-- listed (e.g. during repairs) but isn't counted as available.
+--
+CREATE TABLE `facility_zones` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(60) NOT NULL,
+  `location` varchar(100) NOT NULL,
+  `capacity` smallint(5) UNSIGNED NOT NULL,
+  `description` varchar(255) DEFAULT NULL,
+  `status` enum('open','closed') NOT NULL DEFAULT 'open',
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  UNIQUE KEY `uq_facility_zones_name` (`name`),
+  KEY `idx_facility_zones_status` (`status`)
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Facility zones: the areas of The Fitness Hub floor.
+--
+INSERT INTO `facility_zones` (`id`, `name`, `location`, `capacity`, `description`, `status`) VALUES
+(1, 'Cardio zone', 'Ground floor, east', 30, 'Treadmills, bikes, rowers and cross-trainers.', 'open'),
+(2, 'Free weights', 'Ground floor, west', 25, 'Dumbbells, barbells, benches and squat racks.', 'open'),
+(3, 'Machines', 'First floor', 20, 'Selectorised and plate-loaded strength machines.', 'open'),
+(4, 'Studio A', 'First floor', 20, 'Group classes and strength foundations sessions.', 'open'),
+(5, 'Studio C', 'First floor', 15, 'Spin studio.', 'closed');
+
+--
+-- Table structure for table `equipment` (one machine or piece of gear, placed in a facility zone)
+-- A zone that still has equipment can't be deleted (ON DELETE RESTRICT).
+--
+CREATE TABLE `equipment` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `name` varchar(100) NOT NULL,
+  `category` enum('cardio','strength_machine','free_weights','functional','other') NOT NULL,
+  `zone_id` int(11) NOT NULL,
+  `brand` varchar(60) DEFAULT NULL,
+  `purchase_date` date DEFAULT NULL,
+  `last_serviced` date DEFAULT NULL,
+  `status` enum('working','needs_service','out_of_order') NOT NULL DEFAULT 'working',
+  `notes` varchar(255) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_equipment_status` (`status`),
+  KEY `fk_equipment_zone` (`zone_id`),
+  CONSTRAINT `fk_equipment_zone` FOREIGN KEY (`zone_id`) REFERENCES `facility_zones` (`id`) ON DELETE RESTRICT
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Equipment on the floor, spread across the facility zones above.
+--
+INSERT INTO `equipment` (`id`, `name`, `category`, `zone_id`, `brand`, `purchase_date`, `last_serviced`, `status`, `notes`) VALUES
+(1, 'Treadmill #3', 'cardio', 1, 'Life Fitness', '2024-03-15', '2026-09-12', 'working', NULL),
+(2, 'Rowing machine #1', 'cardio', 1, 'Concept2', '2023-11-02', '2026-09-20', 'needs_service', 'Seat rail squeaks; check rollers.'),
+(3, 'Squat rack #2', 'free_weights', 2, 'Rogue', '2024-01-20', '2026-08-30', 'working', NULL),
+(4, 'Cable crossover', 'strength_machine', 3, 'Technogym', '2022-06-10', '2026-07-18', 'out_of_order', 'Left cable frayed. Taped off until replaced.'),
+(5, 'Spin bike #7', 'cardio', 5, 'Keiser', '2025-02-01', '2026-09-02', 'working', NULL),
+(6, 'Kettlebell set (4-32 kg)', 'functional', 4, NULL, '2025-05-12', NULL, 'working', NULL);
+
+--
+-- Table structure for table `equipment_maintenance` (service history: one row per service, repair or inspection)
+-- Deleting a piece of equipment deletes its history too (ON DELETE CASCADE).
+-- The equipment list shows the newest service_date here as the item's last serviced date.
+--
+CREATE TABLE `equipment_maintenance` (
+  `id` int(11) NOT NULL AUTO_INCREMENT,
+  `equipment_id` int(11) NOT NULL,
+  `service_date` date NOT NULL,
+  `type` enum('routine','repair','inspection') NOT NULL,
+  `description` varchar(255) NOT NULL,
+  `performed_by` varchar(100) DEFAULT NULL,
+  `cost` decimal(10,2) DEFAULT NULL,
+  `created_at` timestamp NOT NULL DEFAULT current_timestamp(),
+  `updated_at` timestamp NOT NULL DEFAULT current_timestamp() ON UPDATE current_timestamp(),
+  PRIMARY KEY (`id`),
+  KEY `idx_maintenance_service_date` (`service_date`),
+  KEY `fk_maintenance_equipment` (`equipment_id`),
+  CONSTRAINT `fk_maintenance_equipment` FOREIGN KEY (`equipment_id`) REFERENCES `equipment` (`id`) ON DELETE CASCADE
+) ENGINE=InnoDB DEFAULT CHARSET=utf8mb4 COLLATE=utf8mb4_general_ci;
+
+--
+-- Maintenance history for the equipment above.
+--
+INSERT INTO `equipment_maintenance` (`id`, `equipment_id`, `service_date`, `type`, `description`, `performed_by`, `cost`) VALUES
+(1, 1, '2026-09-12', 'routine', 'Belt lubricated and tension adjusted.', 'FitServ Lanka', 4500.00),
+(2, 2, '2026-09-20', 'inspection', 'Checked rollers after squeak reports; replacement parts ordered.', 'FitServ Lanka', 2000.00),
+(3, 3, '2026-08-30', 'inspection', 'Safety pins and J-hooks checked.', 'In-house', NULL),
+(4, 4, '2026-07-18', 'repair', 'Replaced pulley bearing.', 'Technogym service', 12500.00),
+(5, 5, '2026-09-02', 'routine', 'Brake pads replaced.', 'Keiser agent', 3800.00);
+
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
