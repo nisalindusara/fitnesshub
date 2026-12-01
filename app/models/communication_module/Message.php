@@ -45,6 +45,7 @@ class Message extends Model
                     AND (lm.id IS NOT NULL
                          OR EXISTS (SELECT 1 FROM instructor_clients ic
                                     WHERE ic.instructor_id = :uid5 AND ic.member_id = u.id))
+                                    OR (ic.member_id = :uid6 AND ic.instructor_id = u.id)))
                   ORDER BY lm.created_at IS NULL, lm.created_at DESC, lm.id DESC, u.first_name, u.last_name";
 
         $stmt = $this->db->prepare($query);
@@ -67,13 +68,14 @@ class Message extends Model
                   WHERE u.id = :contact
                     AND (EXISTS (SELECT 1 FROM instructor_clients ic
                                  WHERE ic.instructor_id = :uid1 AND ic.member_id = u.id)
+                                  OR (ic.member_id = :uid2 AND ic.instructor_id = u.id))
                          OR EXISTS (SELECT 1 FROM messages m
-                                    WHERE (m.sender_id = :uid2 AND m.receiver_id = u.id)
-                                       OR (m.sender_id = u.id AND m.receiver_id = :uid3)))
+                                    WHERE (m.sender_id = :uid3 AND m.receiver_id = u.id)
+                                       OR (m.sender_id = u.id AND m.receiver_id = :uid4)))
                   LIMIT 1";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([':contact' => $contactId, ':uid1' => $userId, ':uid2' => $userId, ':uid3' => $userId]);
+        $stmt->execute([':contact' => $contactId, ':uid1' => $userId, ':uid2' => $userId, ':uid3' => $userId, ':uid4' => $userId]);
 
         return (bool) $stmt->fetchColumn();
     }
