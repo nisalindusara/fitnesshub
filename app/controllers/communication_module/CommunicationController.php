@@ -252,6 +252,14 @@ class CommunicationController extends Controller
         ]);
     }
 
+    public function showMemberMessageScreen(): void
+    {
+        $this->render('communication_module/Member_withPT_messages', 'member-layout', [
+            'currentUserId' => (int) $_SESSION['user_id'],
+            'pageTitle'     => 'Messages',
+        ]);
+    }
+
     // --- Messaging API (JSON) ---
     // Every route below requires `manage_messages`, so the router has already
     // confirmed there is a logged-in user before these run.
