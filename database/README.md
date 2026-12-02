@@ -34,3 +34,7 @@ mysql -u root -p fitnesshub_db < database/fitnesshub_db.sql
 ```
 
 On XAMPP for Windows, `mysql` is in `C:\xampp\mysql\bin`.
+
+## Class management upgrade (existing installations)
+
+Back up the current database and import only `migrations/001_class_management.sql` into `fitnesshub_db`. Do not reimport either full dump over a working database. This additive migration creates four empty tables; no sample classes or hall capacities are assumed. If these names already exist locally, inspect `SHOW CREATE TABLE` first: `IF NOT EXISTS` does not upgrade an incompatible table. Fresh installs already include the definitions in both schema dumps. Do not enable real class scheduling until the shared work schedule and leave workflows protect linked assignments.
