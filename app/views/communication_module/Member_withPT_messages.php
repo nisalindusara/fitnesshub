@@ -76,3 +76,9 @@
 
   </div>
 </div>
+<script>
+    const CURRENT_USER_ID = <?= (int) $currentUserId ?>;
+    const MESSAGE_API_BASE = '/member/api/messages';
+    const PROFILE_URL_BASE = '/member/instructors/profile?id=';
+</script>
+<script src="/assets/js/instructor-messages.js"></script>
