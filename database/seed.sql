@@ -3,11 +3,10 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 28, 2026 at 06:02 PM
+-- Generation Time: Dec 04, 2026 at 02:57 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
-SET FOREIGN_KEY_CHECKS=0;
 SET SQL_MODE = "NO_AUTO_VALUE_ON_ZERO";
 START TRANSACTION;
 SET time_zone = "+00:00";
@@ -21,6 +20,8 @@ SET time_zone = "+00:00";
 --
 -- Database: `fitnesshub_db`
 --
+CREATE DATABASE IF NOT EXISTS `fitnesshub_db` DEFAULT CHARACTER SET utf8mb4 COLLATE utf8mb4_general_ci;
+USE `fitnesshub_db`;
 
 --
 -- Dumping data for table `announcements`
@@ -83,7 +84,7 @@ INSERT INTO `class_payments` (`payment_id`, `class_fee_id`) VALUES
 --
 
 INSERT INTO `class_sessions` (`id`, `class_id`, `work_session_id`, `session_date`, `start_time`, `end_time`, `status`, `created_at`) VALUES
-(1, 1, NULL, '2026-09-27', '18:00:00', '19:00:00', 'SCHEDULED', '2026-09-27 09:44:54'),
+(1, 1, NULL, '2026-11-29', '18:00:00', '19:00:00', 'SCHEDULED', '2026-09-27 09:44:54'),
 (2, 2, 22, '2026-09-28', '09:00:00', '10:00:00', 'COMPLETED', '2026-09-20 08:00:00'),
 (3, 3, 28, '2026-09-28', '10:00:00', '11:30:00', 'COMPLETED', '2026-09-20 08:10:00'),
 (4, 2, 20, '2026-10-16', '10:00:00', '11:00:00', 'SCHEDULED', '2026-09-27 19:15:01'),
@@ -413,7 +414,7 @@ INSERT INTO `nav_items` (`id`, `parent_id`, `audience`, `label`, `icon`, `route`
 
 INSERT INTO `orders` (`id`, `order_number`, `member_id`, `guest_name`, `guest_phone`, `placed_by`, `shipping_method_id`, `channel`, `delivery_name`, `delivery_phone`, `delivery_address_line1`, `delivery_address_line2`, `delivery_city`, `delivery_postal_code`, `shipping_cost`, `subtotal`, `discount_amount`, `tax_amount`, `total_amount`, `status`, `notes`, `cancelled_at`, `cancelled_reason`, `created_at`, `updated_at`) VALUES
 (15, 'ORD-SEED-0001', 11, NULL, NULL, 11, 1, 'online', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 6500.00, 0.00, 0.00, 6500.00, 'completed', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
-(16, 'ORD-SEED-0002', 11, NULL, NULL, 11, 2, 'online', 'user2 example', '3456789238', '42 Temple Road', NULL, 'Colombo 05', '00500', 500.00, 23000.00, 0.00, 0.00, 23500.00, 'paid', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-11-28 16:55:34'),
+(16, 'ORD-SEED-0002', 11, NULL, NULL, 11, 2, 'online', 'user2 example', '3456789238', '42 Temple Road', NULL, 'Colombo 05', '00500', 500.00, 23000.00, 0.00, 0.00, 23500.00, 'confirmed', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-11-29 13:15:52'),
 (17, 'ORD-SEED-0003', NULL, 'Walk-in Customer', '0771234567', 1, 1, 'in_store', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 6500.00, 0.00, 0.00, 6500.00, 'completed', 'In-store sale', NULL, NULL, '2026-09-21 11:26:27', '2026-09-23 10:23:30'),
 (18, 'ORD-SEED-0004', 11, NULL, NULL, 11, 1, 'online', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 11500.00, 0.00, 0.00, 11500.00, 'pending', NULL, NULL, NULL, '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
 (19, 'ORD-SEED-0005', 11, NULL, NULL, 11, 1, 'online', NULL, NULL, NULL, NULL, NULL, NULL, 0.00, 6500.00, 0.00, 0.00, 6500.00, 'cancelled', NULL, '2026-09-21 11:26:27', 'payment not received', '2026-09-21 11:26:27', '2026-09-21 11:26:27'),
@@ -916,7 +917,6 @@ INSERT INTO `work_sessions` (`id`, `instructor_id`, `session_type`, `session_dat
 
 INSERT INTO `work_session_series` (`id`, `frequency`, `weekdays`, `repeat_until`, `created_by`, `created_at`) VALUES
 (1, 'weekly', '1,3', '2026-10-31', 7, '2026-09-27 19:15:01');
-SET FOREIGN_KEY_CHECKS=1;
 COMMIT;
 
 /*!40101 SET CHARACTER_SET_CLIENT=@OLD_CHARACTER_SET_CLIENT */;
