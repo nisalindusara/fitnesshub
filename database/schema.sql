@@ -3,7 +3,7 @@
 -- https://www.phpmyadmin.net/
 --
 -- Host: 127.0.0.1
--- Generation Time: Nov 28, 2026 at 06:00 PM
+-- Generation Time: Dec 04, 2026 at 02:57 AM
 -- Server version: 10.4.32-MariaDB
 -- PHP Version: 8.2.12
 
@@ -29,7 +29,6 @@ USE `fitnesshub_db`;
 -- Table structure for table `announcements`
 --
 
-DROP TABLE IF EXISTS `announcements`;
 CREATE TABLE `announcements` (
   `id` int(11) NOT NULL,
   `title` varchar(150) NOT NULL,
@@ -48,7 +47,6 @@ CREATE TABLE `announcements` (
 -- Table structure for table `attendance`
 --
 
-DROP TABLE IF EXISTS `attendance`;
 CREATE TABLE `attendance` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -65,7 +63,6 @@ CREATE TABLE `attendance` (
 -- Table structure for table `classes`
 --
 
-DROP TABLE IF EXISTS `classes`;
 CREATE TABLE `classes` (
   `id` int(11) NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -83,7 +80,6 @@ CREATE TABLE `classes` (
 -- Table structure for table `class_enrollments`
 --
 
-DROP TABLE IF EXISTS `class_enrollments`;
 CREATE TABLE `class_enrollments` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -98,7 +94,6 @@ CREATE TABLE `class_enrollments` (
 -- Table structure for table `class_payments`
 --
 
-DROP TABLE IF EXISTS `class_payments`;
 CREATE TABLE `class_payments` (
   `payment_id` int(11) NOT NULL,
   `class_fee_id` int(11) NOT NULL
@@ -110,7 +105,6 @@ CREATE TABLE `class_payments` (
 -- Table structure for table `class_sessions`
 --
 
-DROP TABLE IF EXISTS `class_sessions`;
 CREATE TABLE `class_sessions` (
   `id` int(11) NOT NULL,
   `class_id` int(11) NOT NULL,
@@ -128,7 +122,6 @@ CREATE TABLE `class_sessions` (
 -- Table structure for table `equipment`
 --
 
-DROP TABLE IF EXISTS `equipment`;
 CREATE TABLE `equipment` (
   `id` int(11) NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -147,7 +140,6 @@ CREATE TABLE `equipment` (
 -- Table structure for table `equipment_maintenance_logs`
 --
 
-DROP TABLE IF EXISTS `equipment_maintenance_logs`;
 CREATE TABLE `equipment_maintenance_logs` (
   `id` int(11) NOT NULL,
   `equipment_id` int(11) NOT NULL,
@@ -165,7 +157,6 @@ CREATE TABLE `equipment_maintenance_logs` (
 -- Table structure for table `exercises`
 --
 
-DROP TABLE IF EXISTS `exercises`;
 CREATE TABLE `exercises` (
   `id` int(11) NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -181,7 +172,6 @@ CREATE TABLE `exercises` (
 -- Table structure for table `instructor_clients`
 --
 
-DROP TABLE IF EXISTS `instructor_clients`;
 CREATE TABLE `instructor_clients` (
   `id` int(11) NOT NULL,
   `instructor_id` int(11) NOT NULL,
@@ -199,7 +189,6 @@ CREATE TABLE `instructor_clients` (
 -- Table structure for table `leave_requests`
 --
 
-DROP TABLE IF EXISTS `leave_requests`;
 CREATE TABLE `leave_requests` (
   `id` int(11) NOT NULL,
   `instructor_id` int(11) NOT NULL,
@@ -221,7 +210,6 @@ CREATE TABLE `leave_requests` (
 -- Table structure for table `leave_request_sessions`
 --
 
-DROP TABLE IF EXISTS `leave_request_sessions`;
 CREATE TABLE `leave_request_sessions` (
   `id` int(11) NOT NULL,
   `leave_request_id` int(11) NOT NULL,
@@ -243,7 +231,6 @@ CREATE TABLE `leave_request_sessions` (
 -- Table structure for table `meal_logs`
 --
 
-DROP TABLE IF EXISTS `meal_logs`;
 CREATE TABLE `meal_logs` (
   `id` int(11) NOT NULL,
   `member_id` int(11) NOT NULL,
@@ -258,7 +245,6 @@ CREATE TABLE `meal_logs` (
 -- Table structure for table `meal_plan_items`
 --
 
-DROP TABLE IF EXISTS `meal_plan_items`;
 CREATE TABLE `meal_plan_items` (
   `id` int(11) NOT NULL,
   `member_id` int(11) NOT NULL,
@@ -279,7 +265,6 @@ CREATE TABLE `meal_plan_items` (
 -- Table structure for table `meal_plan_requests`
 --
 
-DROP TABLE IF EXISTS `meal_plan_requests`;
 CREATE TABLE `meal_plan_requests` (
   `id` int(11) NOT NULL,
   `member_id` int(11) NOT NULL,
@@ -297,7 +282,6 @@ CREATE TABLE `meal_plan_requests` (
 -- Table structure for table `membership_payments`
 --
 
-DROP TABLE IF EXISTS `membership_payments`;
 CREATE TABLE `membership_payments` (
   `payment_id` int(11) NOT NULL,
   `membership_fee_id` int(11) NOT NULL
@@ -309,7 +293,6 @@ CREATE TABLE `membership_payments` (
 -- Table structure for table `membership_plans`
 --
 
-DROP TABLE IF EXISTS `membership_plans`;
 CREATE TABLE `membership_plans` (
   `plan_id` int(11) NOT NULL,
   `plan_name` varchar(100) NOT NULL,
@@ -327,7 +310,6 @@ CREATE TABLE `membership_plans` (
 -- Table structure for table `member_profiles`
 --
 
-DROP TABLE IF EXISTS `member_profiles`;
 CREATE TABLE `member_profiles` (
   `user_id` int(11) NOT NULL,
   `member_code` varchar(20) NOT NULL,
@@ -347,7 +329,6 @@ CREATE TABLE `member_profiles` (
 -- Table structure for table `messages`
 --
 
-DROP TABLE IF EXISTS `messages`;
 CREATE TABLE `messages` (
   `id` int(11) NOT NULL,
   `sender_id` int(11) NOT NULL,
@@ -365,7 +346,6 @@ CREATE TABLE `messages` (
 -- Table structure for table `nav_items`
 --
 
-DROP TABLE IF EXISTS `nav_items`;
 CREATE TABLE `nav_items` (
   `id` int(11) NOT NULL,
   `parent_id` int(11) DEFAULT NULL,
@@ -384,7 +364,6 @@ CREATE TABLE `nav_items` (
 -- Table structure for table `orders`
 --
 
-DROP TABLE IF EXISTS `orders`;
 CREATE TABLE `orders` (
   `id` int(11) NOT NULL,
   `order_number` varchar(30) NOT NULL,
@@ -405,7 +384,7 @@ CREATE TABLE `orders` (
   `discount_amount` decimal(10,2) NOT NULL DEFAULT 0.00,
   `tax_amount` decimal(10,2) NOT NULL DEFAULT 0.00,
   `total_amount` decimal(10,2) NOT NULL,
-  `status` enum('pending','paid','ready_for_pickup','completed','cancelled') NOT NULL DEFAULT 'pending',
+  `status` enum('pending','confirmed','ready_for_pickup','handed_for_delivery','completed','cancelled') NOT NULL DEFAULT 'pending',
   `notes` varchar(255) DEFAULT NULL,
   `cancelled_at` timestamp NULL DEFAULT NULL,
   `cancelled_reason` varchar(255) DEFAULT NULL,
@@ -419,7 +398,6 @@ CREATE TABLE `orders` (
 -- Table structure for table `order_items`
 --
 
-DROP TABLE IF EXISTS `order_items`;
 CREATE TABLE `order_items` (
   `id` int(11) NOT NULL,
   `order_id` int(11) NOT NULL,
@@ -437,7 +415,6 @@ CREATE TABLE `order_items` (
 -- Table structure for table `order_payments`
 --
 
-DROP TABLE IF EXISTS `order_payments`;
 CREATE TABLE `order_payments` (
   `payment_id` int(11) NOT NULL,
   `order_id` int(11) NOT NULL
@@ -449,7 +426,6 @@ CREATE TABLE `order_payments` (
 -- Table structure for table `order_status_history`
 --
 
-DROP TABLE IF EXISTS `order_status_history`;
 CREATE TABLE `order_status_history` (
   `id` int(11) NOT NULL,
   `order_id` int(11) NOT NULL,
@@ -465,7 +441,6 @@ CREATE TABLE `order_status_history` (
 -- Table structure for table `payments`
 --
 
-DROP TABLE IF EXISTS `payments`;
 CREATE TABLE `payments` (
   `id` int(11) NOT NULL,
   `amount` decimal(10,2) NOT NULL,
@@ -487,7 +462,6 @@ CREATE TABLE `payments` (
 -- Table structure for table `permissions`
 --
 
-DROP TABLE IF EXISTS `permissions`;
 CREATE TABLE `permissions` (
   `id` int(11) NOT NULL,
   `key` varchar(100) NOT NULL,
@@ -500,7 +474,6 @@ CREATE TABLE `permissions` (
 -- Table structure for table `products`
 --
 
-DROP TABLE IF EXISTS `products`;
 CREATE TABLE `products` (
   `id` int(11) NOT NULL,
   `category_id` int(11) DEFAULT NULL,
@@ -518,7 +491,6 @@ CREATE TABLE `products` (
 -- Table structure for table `product_categories`
 --
 
-DROP TABLE IF EXISTS `product_categories`;
 CREATE TABLE `product_categories` (
   `id` int(11) NOT NULL,
   `name` varchar(100) NOT NULL,
@@ -532,7 +504,6 @@ CREATE TABLE `product_categories` (
 -- Table structure for table `product_images`
 --
 
-DROP TABLE IF EXISTS `product_images`;
 CREATE TABLE `product_images` (
   `id` int(11) NOT NULL,
   `product_id` int(11) NOT NULL,
@@ -547,7 +518,6 @@ CREATE TABLE `product_images` (
 -- Table structure for table `product_variants`
 --
 
-DROP TABLE IF EXISTS `product_variants`;
 CREATE TABLE `product_variants` (
   `id` int(11) NOT NULL,
   `product_id` int(11) NOT NULL,
@@ -566,7 +536,6 @@ CREATE TABLE `product_variants` (
 -- Table structure for table `pt_bookings`
 --
 
-DROP TABLE IF EXISTS `pt_bookings`;
 CREATE TABLE `pt_bookings` (
   `id` int(11) NOT NULL,
   `work_session_id` int(11) NOT NULL,
@@ -586,7 +555,6 @@ CREATE TABLE `pt_bookings` (
 -- Table structure for table `pt_session_payments`
 --
 
-DROP TABLE IF EXISTS `pt_session_payments`;
 CREATE TABLE `pt_session_payments` (
   `payment_id` int(11) NOT NULL,
   `pt_booking_id` int(11) NOT NULL
@@ -598,7 +566,6 @@ CREATE TABLE `pt_session_payments` (
 -- Table structure for table `roles`
 --
 
-DROP TABLE IF EXISTS `roles`;
 CREATE TABLE `roles` (
   `id` int(11) NOT NULL,
   `name` varchar(50) NOT NULL,
@@ -611,7 +578,6 @@ CREATE TABLE `roles` (
 -- Table structure for table `role_permissions`
 --
 
-DROP TABLE IF EXISTS `role_permissions`;
 CREATE TABLE `role_permissions` (
   `role_id` int(11) NOT NULL,
   `permission_id` int(11) NOT NULL
@@ -623,7 +589,6 @@ CREATE TABLE `role_permissions` (
 -- Table structure for table `shipping_methods`
 --
 
-DROP TABLE IF EXISTS `shipping_methods`;
 CREATE TABLE `shipping_methods` (
   `id` int(11) NOT NULL,
   `key` varchar(50) NOT NULL,
@@ -639,7 +604,6 @@ CREATE TABLE `shipping_methods` (
 -- Table structure for table `staff_profiles`
 --
 
-DROP TABLE IF EXISTS `staff_profiles`;
 CREATE TABLE `staff_profiles` (
   `user_id` int(11) NOT NULL,
   `employee_id` varchar(50) DEFAULT NULL,
@@ -652,7 +616,6 @@ CREATE TABLE `staff_profiles` (
 -- Table structure for table `stock_adjustments`
 --
 
-DROP TABLE IF EXISTS `stock_adjustments`;
 CREATE TABLE `stock_adjustments` (
   `id` int(11) NOT NULL,
   `product_variant_id` int(11) NOT NULL,
@@ -670,7 +633,6 @@ CREATE TABLE `stock_adjustments` (
 -- Table structure for table `support_tickets`
 --
 
-DROP TABLE IF EXISTS `support_tickets`;
 CREATE TABLE `support_tickets` (
   `id` int(11) NOT NULL,
   `member_id` int(11) NOT NULL,
@@ -687,7 +649,6 @@ CREATE TABLE `support_tickets` (
 -- Table structure for table `support_ticket_messages`
 --
 
-DROP TABLE IF EXISTS `support_ticket_messages`;
 CREATE TABLE `support_ticket_messages` (
   `id` int(11) NOT NULL,
   `ticket_id` int(11) NOT NULL,
@@ -702,7 +663,6 @@ CREATE TABLE `support_ticket_messages` (
 -- Table structure for table `users`
 --
 
-DROP TABLE IF EXISTS `users`;
 CREATE TABLE `users` (
   `id` int(11) NOT NULL,
   `first_name` varchar(50) NOT NULL,
@@ -723,7 +683,6 @@ CREATE TABLE `users` (
 -- Table structure for table `user_memberships`
 --
 
-DROP TABLE IF EXISTS `user_memberships`;
 CREATE TABLE `user_memberships` (
   `id` int(11) NOT NULL,
   `user_id` int(11) NOT NULL,
@@ -740,7 +699,6 @@ CREATE TABLE `user_memberships` (
 -- Table structure for table `workout_logs`
 --
 
-DROP TABLE IF EXISTS `workout_logs`;
 CREATE TABLE `workout_logs` (
   `id` int(11) NOT NULL,
   `member_id` int(11) NOT NULL,
@@ -755,7 +713,6 @@ CREATE TABLE `workout_logs` (
 -- Table structure for table `workout_plans`
 --
 
-DROP TABLE IF EXISTS `workout_plans`;
 CREATE TABLE `workout_plans` (
   `id` int(11) NOT NULL,
   `member_id` int(11) NOT NULL,
@@ -778,7 +735,6 @@ CREATE TABLE `workout_plans` (
 -- Table structure for table `workout_plan_days`
 --
 
-DROP TABLE IF EXISTS `workout_plan_days`;
 CREATE TABLE `workout_plan_days` (
   `id` int(11) NOT NULL,
   `plan_id` int(11) NOT NULL,
@@ -793,7 +749,6 @@ CREATE TABLE `workout_plan_days` (
 -- Table structure for table `workout_plan_exercises`
 --
 
-DROP TABLE IF EXISTS `workout_plan_exercises`;
 CREATE TABLE `workout_plan_exercises` (
   `id` int(11) NOT NULL,
   `plan_day_id` int(11) NOT NULL,
@@ -812,7 +767,6 @@ CREATE TABLE `workout_plan_exercises` (
 -- Table structure for table `work_sessions`
 --
 
-DROP TABLE IF EXISTS `work_sessions`;
 CREATE TABLE `work_sessions` (
   `id` int(11) NOT NULL,
   `instructor_id` int(11) NOT NULL,
@@ -833,7 +787,6 @@ CREATE TABLE `work_sessions` (
 -- Table structure for table `work_session_series`
 --
 
-DROP TABLE IF EXISTS `work_session_series`;
 CREATE TABLE `work_session_series` (
   `id` int(11) NOT NULL,
   `frequency` enum('daily','weekly','monthly') NOT NULL,
