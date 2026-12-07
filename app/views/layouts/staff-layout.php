@@ -39,7 +39,7 @@ $navItems = [
     ]],
 
     ['section' => 'Operations', 'label' => 'Scheduling', 'icon' => 'calendar', 'children' => [
-        ['label' => 'Classes', 'icon' => 'folder', 'route' => '/portal/classes', 'permission' => 'manage_classes'],
+        ['label' => 'Classes', 'icon' => 'folder', 'route' => '/portal/classes', 'permission' => 'manage_classes', 'roles' => ['manager', 'super_admin']],
         ['label' => 'Personal Training', 'icon' => 'user-check', 'route' => '/portal/personal-training', 'permission' => 'manage_personal_training'],
         ['label' => 'Instructor Sessions', 'icon' => 'calendar', 'route' => '/portal/instructor-sessions', 'permission' => 'manage_schedule'],
         ['label' => 'Staff Availability', 'icon' => 'calendar', 'route' => '/portal/staff-availability', 'permission' => 'manage_schedule'],
@@ -89,7 +89,8 @@ $navCollapseThreshold = 12;
 
 // 'permission' can be a string or an array (user needs any one of them)
 $canSee = fn(array $entry) => (bool) array_intersect((array) $entry['permission'], $permissions)
-    && (!isset($entry['requires']) || in_array($entry['requires'], $permissions, true));
+    && (!isset($entry['requires']) || in_array($entry['requires'], $permissions, true))
+    && (!isset($entry['roles']) || in_array($role, $entry['roles'], true));
 
 // Pass 1: filter by permission and drop duplicate labels.
 $seenLabels = [];
