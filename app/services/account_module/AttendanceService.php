@@ -22,7 +22,7 @@ class AttendanceService
         ];
     }
 
-    public function markCheckIn(int $memberId, ?int $classId): void
+    public function markCheckIn(int $memberId, ?int $classSessionId, ?int $recordedBy): void
     {
         if ($this->attendanceModel->findOpenSessionByUserId($memberId) !== false) {
             throw new InvalidArgumentException('Member is already checked in.');
@@ -36,15 +36,15 @@ class AttendanceService
             throw new InvalidArgumentException('Member has no active membership or class enrollment.');
         }
 
-        if ($classId === null && !$hasActiveMembership) {
+        if ($classSessionId === null && !$hasActiveMembership) {
             throw new InvalidArgumentException('Gym session requires an active membership.');
         }
 
-        if ($classId !== null && !in_array($classId, array_column($classesToday, 'class_id'), true)) {
+        if ($classSessionId !== null && !in_array($classSessionId, array_column($classesToday, 'class_session_id'), true)) {
             throw new InvalidArgumentException('Member is not enrolled in that class today.');
         }
 
-        $this->attendanceModel->checkIn($memberId, $classId);
+        $this->attendanceModel->checkIn($memberId, $classSessionId, $recordedBy);
     }
 
     public function markCheckOut(int $memberId): void
