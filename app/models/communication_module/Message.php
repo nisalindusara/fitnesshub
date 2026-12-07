@@ -42,16 +42,24 @@ class Message extends Model
                       GROUP BY sender_id
                   ) unread ON unread.sender_id = u.id
                   WHERE u.id <> :uid4
-                    AND (lm.id IS NOT NULL
-                         OR EXISTS (SELECT 1 FROM instructor_clients ic
-                                    WHERE ic.instructor_id = :uid5 AND ic.member_id = u.id))
-                                    OR (ic.member_id = :uid6 AND ic.instructor_id = u.id)))
+                    AND (
+                        lm.id IS NOT NULL
+                        OR EXISTS (
+                            SELECT 1 FROM instructor_clients ic
+                            WHERE (ic.instructor_id = :uid5 AND ic.member_id = u.id)
+                               OR (ic.member_id = :uid6 AND ic.instructor_id = u.id)
+                        )
+                    )
                   ORDER BY lm.created_at IS NULL, lm.created_at DESC, lm.id DESC, u.first_name, u.last_name";
 
         $stmt = $this->db->prepare($query);
         $stmt->execute([
-            ':uid1' => $userId, ':uid2' => $userId, ':uid3' => $userId,
-            ':uid4' => $userId, ':uid5' => $userId,
+            ':uid1' => $userId,
+            ':uid2' => $userId,
+            ':uid3' => $userId,
+            ':uid4' => $userId,
+            ':uid5' => $userId,
+            ':uid6' => $userId,
         ]);
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
@@ -66,20 +74,32 @@ class Message extends Model
 
         $query = "SELECT 1 FROM users u
                   WHERE u.id = :contact
-                    AND (EXISTS (SELECT 1 FROM instructor_clients ic
-                                 WHERE ic.instructor_id = :uid1 AND ic.member_id = u.id)
-                                  OR (ic.member_id = :uid2 AND ic.instructor_id = u.id))
-                         OR EXISTS (SELECT 1 FROM messages m
-                                    WHERE (m.sender_id = :uid3 AND m.receiver_id = u.id)
-                                       OR (m.sender_id = u.id AND m.receiver_id = :uid4)))
+                    AND (
+                        EXISTS (
+                            SELECT 1 FROM instructor_clients ic
+                            WHERE (ic.instructor_id = :uid1 AND ic.member_id = u.id)
+                               OR (ic.member_id = :uid2 AND ic.instructor_id = u.id)
+                        )
+                        OR EXISTS (
+                            SELECT 1 FROM messages m
+                            WHERE (m.sender_id = :uid3 AND m.receiver_id = u.id)
+                               OR (m.sender_id = u.id AND m.receiver_id = :uid4)
+                        )
+                    )
                   LIMIT 1";
 
         $stmt = $this->db->prepare($query);
-        $stmt->execute([':contact' => $contactId, ':uid1' => $userId, ':uid2' => $userId, ':uid3' => $userId, ':uid4' => $userId]);
+        $stmt->execute([
+            ':contact' => $contactId,
+            ':uid1'    => $userId,
+            ':uid2'    => $userId,
+            ':uid3'    => $userId,
+            ':uid4'    => $userId,
+        ]);
 
         return (bool) $stmt->fetchColumn();
     }
-
+    
     /** Full thread between the user and one contact, oldest first. */
     public function thread(int $userId, int $contactId): array
     {
