@@ -42,19 +42,21 @@ class Report extends Model
                       COUNT(DISTINCT user_id) AS active_member_count,
                       SUM(
                           CASE
-                              WHEN end_date BETWEEN :as_of_start
-                                  AND DATE_ADD(:as_of_end, INTERVAL 7 DAY)
+                              WHEN end_date BETWEEN :expiring_from
+                                  AND DATE_ADD(:expiring_to, INTERVAL 7 DAY)
                               THEN 1 ELSE 0
                           END
                       ) AS expiring_within_7_days
                   FROM user_memberships
                   WHERE status = 'ACTIVE'
-                    AND start_date <= :as_of_start
-                    AND end_date >= :as_of_end";
+                    AND start_date <= :active_from
+                    AND end_date >= :active_through";
 
         return $this->fetchOne($query, [
-            ':as_of_start' => $asOfDate,
-            ':as_of_end'   => $asOfDate,
+            ':expiring_from' => $asOfDate,
+            ':expiring_to'   => $asOfDate,
+            ':active_from'   => $asOfDate,
+            ':active_through' => $asOfDate,
         ]);
     }
 
