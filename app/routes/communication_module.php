@@ -43,3 +43,10 @@ $router->get('/api/messages', [CommunicationController::class, 'listMessages'], 
 $router->post('/api/messages/send', [CommunicationController::class, 'send'], 'manage_messages');
 $router->post('/api/messages/read', [CommunicationController::class, 'markRead'], 'manage_messages');
 $router->post('/api/messages/delete', [CommunicationController::class, 'delete'], 'manage_messages');
+
+// ---------- JSON: member messaging ----------
+$router->get('/member/api/messages/conversations', [CommunicationController::class, 'listConversations'], '@member');
+$router->get('/member/api/messages', [CommunicationController::class, 'listMessages'], '@member');
+$router->post('/member/api/messages/send', [CommunicationController::class, 'send'], '@member');
+$router->post('/member/api/messages/read', [CommunicationController::class, 'markRead'], '@member');
+$router->post('/member/api/messages/delete', [CommunicationController::class, 'delete'], '@member');

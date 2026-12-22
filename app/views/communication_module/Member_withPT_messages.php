@@ -1,78 +1,70 @@
-<?php $pageStyles = ['member/communication_module/_message-list', 'member/communication_module/Member_withPT_messages']; ?>
+<?php $pageStyles = ['staff/communication_module/instructor_messages']; ?>
 
-<div id="messages-body-container" class="messages-body-container">
-  <div id="messages-middle-card" class="messages-middle-card">
-    
-    <div class="messages-card-header">
-      <div class="messages-header-info">
-        <h2 class="messages-card-title">Messages</h2>
-        <span class="messages-badge">3 Unread</span>
-      </div>
-      <div class="messages-header-search">
-        <input type="text" class="messages-search-input" placeholder="Search conversations..." />
-      </div>
+<div class="page-communication-module-instructor-messages">
+  <div class="msg-view">
+    <div>
+      <h1 class="msg-title">Messages</h1>
+      <p class="msg-subtitle">Chat with your instructors.</p>
     </div>
 
-    <div class="messages-chat-list">
-      <!-- Item 1: Marcus -->
-      <a href="/member/messages/marcus" class="chat-list-item chat-item-active">
-        <div class="chat-avatar-wrapper">
-          <img src="/uploads/profiles/profile_1.jpg" alt="Coach Marcus" class="chat-avatar-img" />
-          <span class="chat-status-dot chat-status-online"></span>
+    <section class="msg-panel" id="msgPanel">
+      <aside class="msg-sidebar" aria-label="Conversations">
+        <div class="msg-search" role="search">
+          <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="rgba(28,28,28,0.4)" stroke-width="2" stroke-linecap="round" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line>
+          </svg>
+          <input type="search" id="searchInput" placeholder="Search instructors" autocomplete="off" aria-label="Search conversations">
         </div>
-        <div class="chat-item-details">
-          <div class="chat-item-top">
-            <span class="chat-item-name">Coach Marcus</span>
-            <span class="chat-item-time">10:42 AM</span>
-          </div>
-          <div class="chat-item-bottom">
-            <span class="chat-item-preview">Your revised workout schedule is ready for review!</span>
-            <span class="chat-unread-count">2</span>
-          </div>
+        <div class="msg-filters">
+          <button type="button" class="msg-chip tab-btn is-active" data-filter="all" aria-pressed="true">All</button>
+          <button type="button" class="msg-chip tab-btn" data-filter="unread" aria-pressed="false">Unread <span id="totalUnreadBadge" class="msg-chip__count">0</span></button>
         </div>
-      </a>
+        <ul id="conversationList" class="conversation-list"><li class="empty-state">Loading conversations…</li></ul>
+      </aside>
 
-      <!-- Item 2: Sarah -->
-      <a href="/member/messages/sarah" class="chat-list-item">
-        <div class="chat-avatar-wrapper">
-          <img src="/uploads/profiles/profile_2.jpg" alt="Sarah Miller" class="chat-avatar-img" />
-          <span class="chat-status-dot chat-status-offline"></span>
+      <main class="msg-main">
+        <div id="chatPlaceholder" class="chat-placeholder">
+          <svg width="40" height="40" viewBox="0 0 24 24" fill="none" stroke="rgba(28,28,28,0.3)" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
+          </svg>
+          <p>Select an instructor to view your conversation</p>
         </div>
-        <div class="chat-item-details">
-          <div class="chat-item-top">
-            <span class="chat-item-name">Sarah Miller (Nutritionist)</span>
-            <span class="chat-item-time">Yesterday</span>
-          </div>
-          <div class="chat-item-bottom">
-            <span class="chat-item-preview">Don't forget to track your hydration targets today.</span>
-            <span class="chat-unread-count">1</span>
-          </div>
-        </div>
-      </a>
 
-      <!-- Item 3: Support -->
-      <a href="/member/messages/support" class="chat-list-item">
-        <div class="chat-avatar-wrapper">
-          <img src="/uploads/Communication/SupportTeam.png" alt="FitnessHub Support" class="chat-avatar-img" />
-          <span class="chat-status-dot chat-status-online"></span>
-        </div>
-        <div class="chat-item-details">
-          <div class="chat-item-top">
-            <span class="chat-item-name">FitnessHub Support Desk</span>
-            <span class="chat-item-time">Sep 24</span>
+        <div id="chatWindow" class="chat-window" hidden>
+          <header class="chat-header">
+            <button type="button" class="msg-icon-btn msg-back-btn" id="backToListBtn" aria-label="Back to conversations">
+              <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="15 18 9 12 15 6"></polyline></svg>
+            </button>
+            <img id="chatAvatarImg" class="msg-avatar" src="" alt="" hidden>
+            <span id="chatAvatar" class="msg-avatar" hidden></span>
+            <div class="chat-header__text"><p id="chatName" class="chat-header__name"></p><p class="chat-header__meta">Instructor</p></div>
+          </header>
+          <div id="messageList" class="message-stream" aria-live="polite"></div>
+          <div class="msg-composer">
+            <div id="messageError" class="msg-error" role="alert" hidden></div>
+            <form id="sendForm" class="message-composer">
+              <input type="text" id="messageInput" placeholder="Type a message…" autocomplete="off" maxlength="2000" aria-label="Message">
+              <button type="submit" class="msg-btn msg-btn--primary" id="sendBtn">Send</button>
+            </form>
           </div>
-          <div class="chat-item-bottom">
-            <span class="chat-item-preview">Welcome! Let us know if you need any assistance getting started.</span>
-          </div>
         </div>
-      </a>
+      </main>
+    </section>
+  </div>
+
+  <div id="deleteModal" class="msg-modal" role="dialog" aria-modal="true" aria-labelledby="deleteModalTitle">
+  <div class="msg-modal__box">
+    <h2 class="msg-modal__title" id="deleteModalTitle">Delete message?</h2>
+    <p class="msg-modal__desc">This message will be removed from the conversation for both of you. This can't be undone.</p>
+    <div class="msg-modal__actions">
+      <button type="button" id="cancelDeleteBtn" class="msg-btn">Cancel</button>
+      <button type="button" id="confirmDeleteBtn" class="msg-btn msg-btn--danger">Delete</button>
     </div>
-
-    <div class="messages-card-footer">
-      <a href="#new-conversation" class="messages-new-chat-btn">
-        <span class="messages-btn-text">Start New Conversation</span>
-      </a>
-    </div>
-
   </div>
 </div>
+
+<script>
+  const CURRENT_USER_ID = <?= (int) $currentUserId ?>;
+  const MESSAGE_API_BASE = '/member/api/messages';
+</script>
+<script src="/assets/js/instructor-messages.js?v=<?= filemtime(__DIR__ . '/../../../public/assets/js/instructor-messages.js') ?>"></script>

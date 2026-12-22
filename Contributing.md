@@ -18,7 +18,7 @@ FitnessHub uses a simplified GitHub Flow.
 
 - Open a pull request **into `dev`**. It needs a review from a code owner (see `CODEOWNERS` in `.github/`).
 - Say what changed and why.
-- **If you changed the database structure, update the SQL file in [`database/`](database/README.md) in the same commit.**
+- **If your change needs a database change, add a new migration file to [`database/migrations/`](database/README.md#making-a-database-change) in the same pull request.** This includes rows the code relies on, such as permissions. Never edit the dated exports or a merged migration. The naming and testing rules are in [`database/README.md`](database/README.md#making-a-database-change).
 
 ## Conventions
 

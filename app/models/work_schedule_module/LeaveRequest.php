@@ -2,6 +2,16 @@
 
 class LeaveRequest extends Model
 {
+    /** Approved leave intersecting the displayed week, including multi-day leave. */
+    public function approvedForInstructorBetween(int $instructorId, string $from, string $to): array
+    {
+        $stmt = $this->db->prepare("SELECT id, leave_type, start_date, end_date
+            FROM leave_requests WHERE instructor_id = ? AND status = 'approved'
+            AND start_date <= ? AND end_date >= ? ORDER BY start_date, id");
+        $stmt->execute([$instructorId, $to, $from]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     /** Every request with the instructor's name, pending first, newest first. */
     public function all(): array
     {

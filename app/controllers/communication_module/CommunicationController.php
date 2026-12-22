@@ -7,10 +7,6 @@ class CommunicationController extends Controller
         // Adjust the view helper function to match your project's view-loading convention:
         $this->render('communication_module/user_messages', 'member-layout');
     }
-    public function showMemberMessageScreen(): void
-    {
-        $this->render('communication_module/Member_withPT_messages', 'member-layout');
-    }
     public function chatMarcus()
     {
         $name = 'Coach Marcus';
@@ -247,6 +243,14 @@ class CommunicationController extends Controller
     public function InstructorMessages(): void
     {
         $this->render('communication_module/instructor_messages', 'staff-layout', [
+            'currentUserId' => (int) $_SESSION['user_id'],
+            'pageTitle'     => 'Messages',
+        ]);
+    }
+
+    public function showMemberMessageScreen(): void
+    {
+        $this->render('communication_module/Member_withPT_messages', 'member-layout', [
             'currentUserId' => (int) $_SESSION['user_id'],
             'pageTitle'     => 'Messages',
         ]);

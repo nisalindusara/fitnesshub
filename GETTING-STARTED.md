@@ -33,10 +33,11 @@ cd fitnesshub
 5. In the **Collation** dropdown, select `utf8mb4_general_ci`.
 6. Click **Create**.
 7. Click on `fitnesshub_db` in the left sidebar to open it, then click the **Import** tab at the top.
-8. Click **Choose File**, and select the SQL file located in the `database/` folder of the project you cloned.
+8. Click **Choose File**, open the `database/` folder of the project you cloned, and select the file ending in **`_fitnesshub_db.sql`**, for example `202x-xx-xx_fitnesshub_db.sql`.
 9. Scroll down and click **Import**.
+10. Open `database/migrations/`. For **each file** there, **oldest date first**, repeat steps 7–9: **Import** tab, choose the file, click **Import**. Import each one once only.
 
-Full import instructions, including the command-line method, are in `database/README.md`.
+The export is the database on the date in its name, and the migrations add every change made since then. Full instructions, including the command-line method and how to update a database you already have, are in [`database/README.md`](database/README.md).
 
 ## 3. Configure the application
 
