@@ -924,3 +924,111 @@
         min-width: 600px;
     }
 }
+
+:where(.page-staff-dashboard-index) .mgr-filter-form {
+    flex-wrap: wrap;
+}
+
+:where(.page-staff-dashboard-index) .mgr-date-input {
+    min-width: 145px;
+    padding: 8px 10px;
+    border: 1px solid var(--fh-slate-200);
+    border-radius: var(--fh-radius-8);
+    background: var(--fh-white);
+    color: var(--fh-gray-740);
+    font: inherit;
+}
+
+:where(.page-staff-dashboard-index) .mgr-alert {
+    display: flex;
+    flex-direction: column;
+    gap: 6px;
+    padding: 14px 16px;
+    margin: 0 0 20px;
+    border: 1px solid var(--fh-red-400);
+    border-radius: var(--fh-radius-8);
+    background: #fff5f5;
+    color: var(--fh-gray-850);
+}
+
+:where(.page-staff-dashboard-index) .mgr-empty {
+    padding: 16px 0;
+    margin: 0;
+    color: var(--fh-slate-470);
+}
+
+:where(.page-staff-dashboard-index) .mgr-list-item-link {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 14px;
+    color: inherit;
+    text-decoration: none;
+}
+
+:where(.page-staff-dashboard-index) .mgr-list-item-link:hover .mgr-list-name {
+    text-decoration: underline;
+}
+
+:where(.page-staff-dashboard-index) .mgr-list-side {
+    display: flex;
+    align-items: flex-end;
+    flex-direction: column;
+    gap: 6px;
+}
+
+:where(.page-staff-dashboard-index) .mgr-risk-badge {
+    display: inline-flex;
+    padding: 3px 8px;
+    border-radius: 999px;
+    font-size: 11px;
+    font-weight: 700;
+}
+
+:where(.page-staff-dashboard-index) .mgr-risk-badge--high {
+    background: #fee2e2;
+    color: #991b1b;
+}
+
+:where(.page-staff-dashboard-index) .mgr-risk-badge--medium {
+    background: #fef3c7;
+    color: #92400e;
+}
+
+:where(.page-staff-dashboard-index) .mgr-report-table-wrap {
+    overflow-x: auto;
+}
+
+:where(.page-staff-dashboard-index) .mgr-report-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 13px;
+}
+
+:where(.page-staff-dashboard-index) .mgr-report-table th,
+:where(.page-staff-dashboard-index) .mgr-report-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--fh-slate-120);
+    text-align: left;
+    white-space: nowrap;
+}
+
+:where(.page-staff-dashboard-index) .mgr-report-table thead th {
+    color: var(--fh-slate-380);
+    font-weight: 600;
+}
+
+:where(.page-staff-dashboard-index) .mgr-report-table tbody th {
+    color: var(--fh-gray-850);
+    font-weight: 600;
+}
+
+@media (max-width: 640px) {
+    :where(.page-staff-dashboard-index) .mgr-date-input {
+        min-width: 125px;
+    }
+
+    :where(.page-staff-dashboard-index) .mgr-list-item-link {
+        align-items: flex-start;
+    }
+}
