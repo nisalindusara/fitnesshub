@@ -1,0 +1,194 @@
+/* Scoped under .page-equipment-module-facility-zones-index (the layout's <main> on this page). */
+
+/* Summary */
+:where(.page-equipment-module-facility-zones-index) .fz-stats {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+    gap: 16px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-stat {
+    background: var(--fh-white);
+    border: 1px solid var(--fh-neutral-870-a10);
+    border-radius: var(--fh-radius-12);
+    padding: 18px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-stat__label {
+    font-size: 13px;
+    color: var(--fh-neutral-870-a55);
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-stat__value {
+    font-size: 26px;
+    font-weight: 700;
+    letter-spacing: -0.02em;
+    margin: 8px 0 0;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-stat__unit {
+    font-size: 14px;
+    font-weight: 500;
+    letter-spacing: 0;
+    color: var(--fh-neutral-870-a55);
+}
+
+/* Toolbar */
+:where(.page-equipment-module-facility-zones-index) .fz-toolbar {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    flex-wrap: wrap;
+    margin-bottom: 8px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-search {
+    width: 280px;
+    max-width: 100%;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-filter {
+    width: auto;
+    padding-right: 28px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-clear {
+    font-size: 13px;
+    color: var(--fh-neutral-870-a60);
+    margin-left: 4px;
+}
+
+/* Table */
+:where(.page-equipment-module-facility-zones-index) .fz-table-wrap {
+    overflow-x: auto;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-table {
+    width: 100%;
+    border-collapse: collapse;
+    text-align: left;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-table th {
+    font-size: 13px;
+    font-weight: 400;
+    color: var(--fh-neutral-870-a50);
+    padding: 12px;
+    border-bottom: 1px solid var(--fh-neutral-870-a08);
+    white-space: nowrap;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-table td {
+    padding: 12px;
+    border-bottom: 1px solid var(--fh-neutral-870-a06);
+    vertical-align: middle;
+    font-size: 14px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-table tbody tr:hover td {
+    background: var(--fh-gray-50);
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-num {
+    text-align: right;
+    font-variant-numeric: tabular-nums;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-name {
+    font-weight: 600;
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-desc {
+    font-size: 13px;
+    color: var(--fh-neutral-870-a50);
+    margin: 2px 0 0;
+    max-width: 360px;
+}
+
+/* Status: plain text, the colour carries the meaning */
+:where(.page-equipment-module-facility-zones-index) .fz-status {
+    font-weight: 500;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-status--open {
+    color: var(--fh-green-705);
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-status--closed {
+    color: var(--fh-neutral-870-a50);
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-actions-col {
+    width: 1%;
+    white-space: nowrap;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 6px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-delete-form {
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-empty {
+    text-align: center;
+    padding: 32px 0;
+    color: var(--fh-neutral-870-a55);
+    font-size: 14px;
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-footer {
+    font-size: 13px;
+    color: var(--fh-neutral-870-a50);
+    margin: 12px 12px 0;
+}
+
+/* Delete confirmation */
+:where(.page-equipment-module-facility-zones-index) .fz-dialog {
+    width: min(420px, calc(100vw - 32px));
+    margin: auto;
+    border: none;
+    border-radius: var(--fh-radius-12);
+    padding: 24px;
+    font-family: var(--fh-font-inter);
+    color: var(--fh-neutral-870);
+    box-sizing: border-box;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-dialog::backdrop {
+    background: var(--fh-gray-900-a56);
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-dialog__title {
+    font-size: 18px;
+    font-weight: 700;
+    margin: 0 0 8px;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-dialog__text {
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fh-neutral-870-a60);
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-dialog__text strong {
+    color: var(--fh-neutral-870);
+}
+
+:where(.page-equipment-module-facility-zones-index) .fz-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}
