@@ -176,7 +176,7 @@ class Report extends Model
                       SUM(
                           CASE
                               WHEN a.check_in_at >= :previous_start
-                               AND a.check_in_at < :recent_start
+                               AND a.check_in_at < :previous_end
                               THEN 1 ELSE 0
                           END
                       ) AS previous_visits,
@@ -212,8 +212,9 @@ class Report extends Model
 
         return $this->fetchAll($query, [
             ':previous_start' => $previousStartDate,
-            ':recent_start'   => $recentStartDate,
-            ':through_date'   => $throughDate,
+            'previous_end'   => $recentStartDate,
+            ':recent_start'  => $recentStartDate,
+            ':through_date'  => $throughDate,
         ]);
     }
 
