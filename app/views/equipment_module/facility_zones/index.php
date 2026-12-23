@@ -1,5 +1,5 @@
 <?php
-$pageStyles = ['staff/equipment_module/_equipment'];
+$pageStyles = ['staff/equipment_module/_equipment', 'staff/equipment_module/facility_zones/index'];
 /*
  * Facility zones list.
  * $zones        rows from facility_zones
@@ -26,78 +26,78 @@ $isFiltered = $search !== '' || $statusFilter !== '';
         <a class="eq-btn eq-btn--primary" href="/portal/facility-zones/create">Add zone</a>
     </div>
 
-    <section class="eq-stats" aria-label="Zone summary">
-        <div class="eq-stat">
-            <p class="eq-stat__label">Zones</p>
-            <p class="eq-stat__value"><?= $summary['total'] ?></p>
+    <section class="fz-stats" aria-label="Zone summary">
+        <div class="fz-stat">
+            <p class="fz-stat__label">Zones</p>
+            <p class="fz-stat__value"><?= $summary['total'] ?></p>
         </div>
-        <div class="eq-stat">
-            <p class="eq-stat__label">Open</p>
-            <p class="eq-stat__value"><?= $summary['open'] ?></p>
+        <div class="fz-stat">
+            <p class="fz-stat__label">Open</p>
+            <p class="fz-stat__value"><?= $summary['open'] ?></p>
         </div>
-        <div class="eq-stat">
-            <p class="eq-stat__label">Closed</p>
-            <p class="eq-stat__value"><?= $summary['closed'] ?></p>
+        <div class="fz-stat">
+            <p class="fz-stat__label">Closed</p>
+            <p class="fz-stat__value"><?= $summary['closed'] ?></p>
         </div>
-        <div class="eq-stat">
-            <p class="eq-stat__label">Capacity of open zones</p>
-            <p class="eq-stat__value"><?= $summary['open_capacity'] ?> <span class="eq-stat__unit">people</span></p>
+        <div class="fz-stat">
+            <p class="fz-stat__label">Capacity of open zones</p>
+            <p class="fz-stat__value"><?= $summary['open_capacity'] ?> <span class="fz-stat__unit">people</span></p>
         </div>
     </section>
 
     <section class="eq-panel">
-        <form class="eq-toolbar" method="get" action="/portal/facility-zones" role="search">
-            <input class="eq-input eq-search" type="search" name="search" value="<?= htmlspecialchars($search) ?>"
+        <form class="fz-toolbar" method="get" action="/portal/facility-zones" role="search">
+            <input class="eq-input fz-search" type="search" name="search" value="<?= htmlspecialchars($search) ?>"
                    placeholder="Search by zone or location" aria-label="Search zones">
-            <select class="eq-input eq-filter" name="status" aria-label="Filter by status" onchange="this.form.submit()">
+            <select class="eq-input fz-filter" name="status" aria-label="Filter by status" onchange="this.form.submit()">
                 <option value="">All statuses</option>
                 <option value="open" <?= $statusFilter === 'open' ? 'selected' : '' ?>>Open</option>
                 <option value="closed" <?= $statusFilter === 'closed' ? 'selected' : '' ?>>Closed</option>
             </select>
             <button class="eq-btn" type="submit">Search</button>
             <?php if ($isFiltered): ?>
-                <a class="eq-clear" href="/portal/facility-zones">Clear</a>
+                <a class="fz-clear" href="/portal/facility-zones">Clear</a>
             <?php endif; ?>
         </form>
 
         <?php if (empty($zones)): ?>
-            <p class="eq-empty">
+            <p class="fz-empty">
                 <?= $isFiltered ? 'No zones match your search.' : 'No zones yet. Add the first area of the gym to get started.' ?>
             </p>
         <?php else: ?>
-            <div class="eq-table-wrap">
-                <table class="eq-table">
+            <div class="fz-table-wrap">
+                <table class="fz-table">
                     <thead>
                         <tr>
                             <th scope="col">Zone</th>
                             <th scope="col">Location</th>
-                            <th scope="col" class="eq-num">Capacity</th>
+                            <th scope="col" class="fz-num">Capacity</th>
                             <th scope="col">Status</th>
-                            <th scope="col" class="eq-actions-col"><span class="eq-visually-hidden">Actions</span></th>
+                            <th scope="col" class="fz-actions-col"><span class="eq-visually-hidden">Actions</span></th>
                         </tr>
                     </thead>
                     <tbody>
                         <?php foreach ($zones as $zone): ?>
                             <tr>
                                 <td>
-                                    <p class="eq-name"><?= htmlspecialchars($zone['name']) ?></p>
+                                    <p class="fz-name"><?= htmlspecialchars($zone['name']) ?></p>
                                     <?php if (!empty($zone['description'])): ?>
-                                        <p class="eq-sub"><?= htmlspecialchars($zone['description']) ?></p>
+                                        <p class="fz-desc"><?= htmlspecialchars($zone['description']) ?></p>
                                     <?php endif; ?>
                                 </td>
                                 <td><?= htmlspecialchars($zone['location']) ?></td>
-                                <td class="eq-num"><?= (int) $zone['capacity'] ?></td>
+                                <td class="fz-num"><?= (int) $zone['capacity'] ?></td>
                                 <td>
-                                    <span class="eq-status eq-status--<?= $zone['status'] === 'open' ? 'good' : 'muted' ?>">
+                                    <span class="fz-status fz-status--<?= $zone['status'] === 'open' ? 'open' : 'closed' ?>">
                                         <?= $zone['status'] === 'open' ? 'Open' : 'Closed' ?>
                                     </span>
                                 </td>
-                                <td class="eq-actions-col">
-                                    <div class="eq-actions">
+                                <td class="fz-actions-col">
+                                    <div class="fz-actions">
                                         <a class="eq-btn eq-btn--sm" href="/portal/facility-zones/edit?id=<?= (int) $zone['id'] ?>"
                                            aria-label="Edit <?= htmlspecialchars($zone['name']) ?>">Edit</a>
-                                        <form method="post" action="/portal/facility-zones/delete" class="eq-delete-form"
-                                              data-item-name="<?= htmlspecialchars($zone['name']) ?>">
+                                        <form method="post" action="/portal/facility-zones/delete" class="fz-delete-form"
+                                              data-zone-name="<?= htmlspecialchars($zone['name']) ?>">
                                             <input type="hidden" name="id" value="<?= (int) $zone['id'] ?>">
                                             <button type="submit" class="eq-btn eq-btn--sm eq-btn--danger-text"
                                                     aria-label="Delete <?= htmlspecialchars($zone['name']) ?>">Delete</button>
@@ -109,21 +109,21 @@ $isFiltered = $search !== '' || $statusFilter !== '';
                     </tbody>
                 </table>
             </div>
-            <p class="eq-footer">Showing <?= count($zones) ?> of <?= $summary['total'] ?> zone<?= $summary['total'] === 1 ? '' : 's' ?></p>
+            <p class="fz-footer">Showing <?= count($zones) ?> of <?= $summary['total'] ?> zone<?= $summary['total'] === 1 ? '' : 's' ?></p>
         <?php endif; ?>
     </section>
 </div>
 
-<dialog class="eq-dialog" id="eq-delete-dialog" aria-labelledby="eq-delete-title">
-    <h2 class="eq-dialog__title" id="eq-delete-title">Delete zone?</h2>
-    <p class="eq-dialog__text">
-        <strong id="eq-delete-name">This zone</strong> will be removed for good.
+<dialog class="fz-dialog" id="fz-delete-dialog" aria-labelledby="fz-delete-title">
+    <h2 class="fz-dialog__title" id="fz-delete-title">Delete zone?</h2>
+    <p class="fz-dialog__text">
+        <strong id="fz-delete-name">This zone</strong> will be removed for good.
         If it's only closed for a while, edit it and mark it as closed instead.
     </p>
-    <div class="eq-dialog__actions">
-        <button type="button" class="eq-btn" id="eq-delete-cancel">Cancel</button>
-        <button type="button" class="eq-btn eq-btn--danger" id="eq-delete-confirm">Delete zone</button>
+    <div class="fz-dialog__actions">
+        <button type="button" class="eq-btn" id="fz-delete-cancel">Cancel</button>
+        <button type="button" class="eq-btn eq-btn--danger" id="fz-delete-confirm">Delete zone</button>
     </div>
 </dialog>
 
-<script src="/assets/js/equipment-delete.js"></script>
+<script src="/assets/js/facility-zones.js"></script>

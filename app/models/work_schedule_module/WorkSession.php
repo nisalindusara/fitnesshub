@@ -36,6 +36,28 @@ class WorkSession extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
+    /** Read-only calendar data, restricted to the authenticated instructor. */
+    public function ownScheduleBetween(int $instructorId, string $from, string $to): array
+    {
+        $query = "SELECT " . self::COLUMNS . ", EXISTS (
+                      SELECT 1 FROM leave_request_sessions lrs
+                      WHERE lrs.work_session_id = s.id
+                        AND lrs.replacement_instructor_id = s.instructor_id
+                        AND lrs.outcome = 'replaced'
+                        AND lrs.session_date = s.session_date
+                        AND lrs.start_time = s.start_time AND lrs.end_time = s.end_time
+                        AND lrs.session_type = s.session_type
+                  ) AS is_replacement
+                  FROM work_sessions s
+                  LEFT JOIN work_session_series ser ON ser.id = s.series_id
+                  WHERE s.instructor_id = :instructor_id
+                    AND s.session_date BETWEEN :from_date AND :to_date
+                  ORDER BY s.session_date, s.start_time, s.id";
+        $stmt = $this->db->prepare($query);
+        $stmt->execute([':instructor_id' => $instructorId, ':from_date' => $from, ':to_date' => $to]);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function find(int $id): ?array
     {
         $query = "SELECT " . self::COLUMNS . "

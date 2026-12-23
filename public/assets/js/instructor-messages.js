@@ -5,13 +5,15 @@
 //   Update: mark thread as read   Delete: remove own message
 // =========================================================
 
-// 1. API endpoints (see app/routes/communication_module.php)
+// 1. API endpoints
+const API_BASE = typeof MESSAGE_API_BASE !== 'undefined' ? MESSAGE_API_BASE : '/api/messages';
+
 const ENDPOINTS = {
-    conversations: { url: '/api/messages/conversations', method: 'GET' },
-    messages:      { url: '/api/messages',               method: 'GET' },
-    read:          { url: '/api/messages/read',          method: 'POST' },
-    send:          { url: '/api/messages/send',          method: 'POST' },
-    delete:        { url: '/api/messages/delete',        method: 'POST' },
+    conversations: { url: `${API_BASE}/conversations`, method: 'GET' },
+    messages:      { url: `${API_BASE}`,               method: 'GET' },
+    read:          { url: `${API_BASE}/read`,          method: 'POST' },
+    send:          { url: `${API_BASE}/send`,          method: 'POST' },
+    delete:        { url: `${API_BASE}/delete`,        method: 'POST' },
 };
 
 let activeContactId = null;
@@ -257,14 +259,18 @@ async function openConversation(contactId) {
     contactId = parseInt(contactId, 10);
     activeContactId = contactId;
 
+    const profileLink = document.getElementById('chatProfileLink');
+    if (profileLink) {
+        const base = typeof PROFILE_URL_BASE !== 'undefined' ? PROFILE_URL_BASE : '/portal/clients/profile?member=';
+        profileLink.href = `${base}${contactId}`;
+    }
+
     const contact = conversations.find(c => c.id === contactId) || { id: contactId, name: 'User' };
 
     if (el.placeholder) el.placeholder.hidden = true;
     if (el.chatWindow) el.chatWindow.hidden = false;
     if (el.panel) el.panel.classList.add('is-chat-open');
     if (el.chatName) el.chatName.textContent = contact.name || 'Chat';
-    const profileLink = document.getElementById('chatProfileLink');
-    if (profileLink) profileLink.href = `/portal/clients/profile?member=${contactId}`;
     clearError();
 
     // Chat header avatar: photo if there is one, otherwise initials

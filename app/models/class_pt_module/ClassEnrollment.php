@@ -4,7 +4,7 @@ class ClassEnrollment extends Model
 {
     public function findClassesWithSessionTodayForUser(int $userId): array
     {
-        $query = "SELECT c.id AS class_id, c.name, cs.start_time
+        $query = "SELECT cs.id AS class_session_id, c.id AS class_id, c.name, cs.start_time
               FROM class_enrollments ce
               JOIN class_sessions cs ON cs.class_id = ce.class_id
               JOIN classes c ON c.id = ce.class_id

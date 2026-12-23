@@ -173,7 +173,7 @@ async function selectMember(memberId) {
         .map(
           (opt, i) => `
                     <label class="attendance-checkin-option">
-                        <input type="radio" name="checkin-reason" value="${opt.class_id ?? ""}" ${i === 0 ? "checked" : ""}>
+                        <input type="radio" name="checkin-reason" value="${opt.class_session_id ?? ""}" ${i === 0 ? "checked" : ""}>
                         ${escapeHtml(opt.label)}
                     </label>
                 `,
@@ -182,8 +182,8 @@ async function selectMember(memberId) {
       checkinOptionsEl.hidden = false;
     } else {
       // Exactly one option — still keep a hidden radio so the click
-      // handler can read the right class_id (or none) without a visible picker.
-      checkinOptionsEl.innerHTML = `<input type="radio" name="checkin-reason" value="${options[0].class_id ?? ""}" checked hidden>`;
+      // handler can read the right class_session_id (or none) without a visible picker.
+      checkinOptionsEl.innerHTML = `<input type="radio" name="checkin-reason" value="${options[0].class_session_id ?? ""}" checked hidden>`;
       checkinOptionsEl.hidden = true;
     }
   }
@@ -209,7 +209,7 @@ actionBtn.addEventListener("click", async () => {
       'input[name="checkin-reason"]:checked',
     );
     if (selected && selected.value !== "") {
-      body.set("class_id", selected.value);
+      body.set("class_session_id", selected.value);
     }
   }
 

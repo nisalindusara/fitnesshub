@@ -118,13 +118,13 @@ class MembershipPlan extends Model
 
     public function membershipUsageSupported(): bool
     {
-        $required = ['membership_id', 'user_id', 'plan_id', 'start_date', 'end_date', 'status'];
+        $required = ['id', 'user_id', 'plan_id', 'start_date', 'end_date', 'status'];
 
         $stmt = $this->db->prepare(
             "SELECT COLUMN_NAME
              FROM information_schema.COLUMNS
              WHERE TABLE_SCHEMA = DATABASE()
-               AND TABLE_NAME = 'memberships'"
+               AND TABLE_NAME = 'user_memberships'"
         );
         $stmt->execute();
         $columns = array_column($stmt->fetchAll(PDO::FETCH_ASSOC), 'COLUMN_NAME');
@@ -142,7 +142,7 @@ class MembershipPlan extends Model
         if (!$this->membershipUsageSupported()) {
             return null;
         }
-        $stmt = $this->db->query("SELECT COUNT(*) FROM memberships WHERE UPPER(status) = 'ACTIVE'");
+        $stmt = $this->db->query("SELECT COUNT(*) FROM user_memberships WHERE UPPER(status) = 'ACTIVE'");
         return (int) $stmt->fetchColumn();
     }
 
@@ -153,12 +153,12 @@ class MembershipPlan extends Model
         }
 
         $active = $this->db->prepare(
-            "SELECT COUNT(*) FROM memberships
+            "SELECT COUNT(*) FROM user_memberships
              WHERE plan_id = :plan_id AND UPPER(status) = 'ACTIVE'"
         );
         $active->execute([':plan_id' => $planId]);
 
-        $total = $this->db->prepare("SELECT COUNT(*) FROM memberships WHERE plan_id = :plan_id");
+        $total = $this->db->prepare("SELECT COUNT(*) FROM user_memberships WHERE plan_id = :plan_id");
         $total->execute([':plan_id' => $planId]);
 
         return [
@@ -175,9 +175,9 @@ class MembershipPlan extends Model
         }
 
         $stmt = $this->db->prepare(
-            "SELECT m.membership_id, m.user_id, m.start_date, m.end_date, m.status,
+            "SELECT m.id AS membership_id, m.user_id, m.start_date, m.end_date, m.status,
                     CONCAT(u.first_name, ' ', u.last_name) AS member_name
-             FROM memberships m
+             FROM user_memberships m
              LEFT JOIN users u ON u.id = m.user_id
              WHERE m.plan_id = :plan_id
              ORDER BY m.start_date DESC

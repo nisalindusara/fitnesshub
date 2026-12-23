@@ -161,12 +161,6 @@ class OrderController extends Controller
             return;
         }
 
-        if (!Gate::allows(self::PERM_UPDATE_STATUS)) {
-            http_response_code(403);
-            echo '403 - Forbidden';
-            return;
-        }
-
         $orderId = (int) ($_POST['order_id'] ?? 0);
         $expectedStatus = (string) ($_POST['expected_status'] ?? '');
         $back = '/portal/orders/view?id=' . $orderId;
@@ -185,12 +179,6 @@ class OrderController extends Controller
     public function cancelOrder(): void
     {
         if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-            return;
-        }
-
-        if (!Gate::allows(self::PERM_UPDATE_STATUS)) {
-            http_response_code(403);
-            echo '403 - Forbidden';
             return;
         }
 
