@@ -1,4 +1,4 @@
-<?php $pageStyles = ['member/member/_plan-header', 'member/member/meal-plan']; ?>
+<?php $pageStyles = ['member/member/_plan-header', 'member/member/_meal-requests', 'member/member/meal-plan']; ?>
 
 <?php
 $selected = $mealPlan['selected'];
@@ -24,13 +24,15 @@ $describe = function (array $meal): string {
       </svg>
     </a>
     <h1 class="page-title">Meal Plan</h1>
+    <a class="mr-btn mr-header__action" href="/member/membership/meal-plan/requests">My requests</a>
   </div>
 
   <section class="meal-card" aria-label="Weekly meal plan">
     <?php if (!$mealPlan['hasPlan']): ?>
       <div class="meal-empty">
         <p class="meal-empty__title">No meal plan yet</p>
-        <p class="meal-empty__text">Your instructor hasn't set up a meal plan for you. It will show up here as soon as they do.</p>
+        <p class="meal-empty__text">Ask an instructor to make one for you. It will show up here as soon as it's ready.</p>
+        <a class="mr-btn mr-btn--primary meal-empty__action" href="/member/membership/meal-plan/requests/new">Request a meal plan</a>
       </div>
 
     <?php else: ?>

@@ -271,6 +271,10 @@
   color: var(--color-text-muted);
 }
 
+:where(.page-member-meal-plan) .meal-empty__action {
+  margin-top: 16px;
+}
+
 :where(.page-member-meal-plan) .meal-error {
   margin-top: 12px;
   font-size: 13px;

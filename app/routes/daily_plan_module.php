@@ -18,3 +18,11 @@ $router->get('/portal/adherence', [ActionPlanController::class, 'showAdherenceSc
 // JSON
 $router->get('/api/workout-plans/previous', [WorkoutPlanController::class, 'previousWorkoutPlan'], 'manage_action_plans');
 $router->post('/api/exercises', [WorkoutPlanController::class, 'addLibraryExercise'], 'manage_action_plans');
+
+// Member side of meal plan requests: ask an instructor, then change or cancel while pending
+$router->get('/member/membership/meal-plan/requests', [MemberMealRequestController::class, 'index'], '@member');
+$router->get('/member/membership/meal-plan/requests/new', [MemberMealRequestController::class, 'create'], '@member');
+$router->post('/member/membership/meal-plan/requests/store', [MemberMealRequestController::class, 'store'], '@member');
+$router->get('/member/membership/meal-plan/requests/edit', [MemberMealRequestController::class, 'edit'], '@member');
+$router->post('/member/membership/meal-plan/requests/update', [MemberMealRequestController::class, 'update'], '@member');
+$router->post('/member/membership/meal-plan/requests/cancel', [MemberMealRequestController::class, 'cancel'], '@member');

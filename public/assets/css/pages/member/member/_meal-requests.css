@@ -1,0 +1,428 @@
+/* Meal plan request screens: page column, section headings on the page background,
+   white cards, buttons, the request form and the cancel dialog.
+   Used by: meal_plan_requests/index, meal_plan_requests/create, meal_plan_requests/edit,
+            meal-plan (the "My requests" and "Request a meal plan" buttons). */
+
+.mr-page {
+  width: min(92%, 640px);
+  align-self: flex-start;
+  max-height: 100%;
+  overflow-y: auto;
+  padding: 24px 0 32px;
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mr-header__action {
+  margin-left: auto;
+}
+
+/* Sections: heading on the page background, content in white cards */
+.mr-section {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
+}
+
+.mr-section__title {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+  padding: 0 4px;
+}
+
+.mr-card {
+  background: var(--fh-white);
+  border-radius: var(--fh-radius-20);
+  padding: 20px;
+  box-shadow: 0 4px 24px var(--fh-black-a04);
+}
+
+.mr-muted {
+  font-size: 13px;
+  color: var(--color-text-muted);
+}
+
+/* Flash messages */
+.mr-flash {
+  padding: 12px 16px;
+  border-radius: var(--fh-radius-12);
+  font-size: 14px;
+}
+
+.mr-flash--success {
+  background: var(--fh-emerald-80);
+  color: var(--fh-emerald-720);
+}
+
+.mr-flash--error {
+  background: var(--fh-red-60);
+  color: var(--fh-red-700);
+}
+
+/* Buttons */
+.mr-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  height: 40px;
+  padding: 0 18px;
+  border: 1px solid var(--fh-gray-200);
+  border-radius: var(--fh-radius-12);
+  background: var(--fh-white);
+  color: var(--color-text-primary);
+  font-family: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 0.15s ease;
+}
+
+.mr-btn:hover {
+  background: var(--fh-black-a04);
+}
+
+.mr-btn:focus-visible,
+.mr-input:focus-visible,
+.mr-choice:has(input:focus-visible) {
+  outline: 2px solid var(--fh-emerald-630);
+  outline-offset: 2px;
+}
+
+.mr-btn:disabled {
+  opacity: 0.6;
+  cursor: default;
+}
+
+.mr-btn--primary {
+  background: var(--fh-emerald-630);
+  border-color: var(--fh-emerald-630);
+  color: var(--fh-white);
+}
+
+.mr-btn--primary:hover {
+  background: var(--fh-emerald-720);
+}
+
+.mr-btn--danger {
+  background: var(--fh-red-700);
+  border-color: var(--fh-red-700);
+  color: var(--fh-white);
+}
+
+.mr-btn--danger:hover {
+  background: var(--fh-red-700);
+  opacity: 0.9;
+}
+
+.mr-btn--danger-text {
+  border-color: transparent;
+  color: var(--fh-red-700);
+}
+
+.mr-btn--danger-text:hover {
+  background: var(--fh-red-60);
+}
+
+/* Empty state */
+.mr-empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 8px;
+  text-align: center;
+  padding: 36px 24px;
+}
+
+.mr-empty__title {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.mr-empty__text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+  max-width: 420px;
+  margin-bottom: 8px;
+}
+
+/* Request cards */
+.mr-avatar {
+  width: 40px;
+  height: 40px;
+  flex-shrink: 0;
+  border-radius: var(--fh-radius-circle);
+  background: var(--fh-emerald-80);
+  color: var(--fh-emerald-720);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 14px;
+  font-weight: 700;
+  object-fit: cover;
+}
+
+.mr-request {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.mr-request__who {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+}
+
+.mr-request__name {
+  font-size: 15px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.mr-details {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.mr-details > div {
+  display: grid;
+  grid-template-columns: 64px 1fr;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.mr-details dt {
+  color: var(--color-text-muted);
+}
+
+.mr-details dd {
+  color: var(--color-text-primary);
+}
+
+.mr-notes {
+  white-space: pre-line;
+  line-height: 1.5;
+}
+
+.mr-request__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  flex-wrap: wrap;
+  padding-top: 14px;
+  border-top: 1px solid var(--fh-gray-160);
+}
+
+/* Status: plain text, the colour carries the meaning */
+.mr-status {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.mr-status--waiting {
+  color: var(--fh-amber-650);
+}
+
+.mr-status--done {
+  color: var(--fh-emerald-630);
+}
+
+.mr-actions {
+  display: flex;
+  gap: 6px;
+}
+
+.mr-cancel-form {
+  margin: 0;
+}
+
+/* Form */
+.mr-form {
+  display: flex;
+  flex-direction: column;
+  gap: 24px;
+}
+
+.mr-choices {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
+}
+
+.mr-choice {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 12px;
+  border: 1px solid var(--fh-gray-200);
+  border-radius: var(--fh-radius-12);
+  cursor: pointer;
+  transition: border-color 0.15s ease, background-color 0.15s ease;
+}
+
+.mr-choice:hover {
+  background: var(--fh-black-a04);
+}
+
+.mr-choice input {
+  position: absolute;
+  opacity: 0;
+  pointer-events: none;
+}
+
+.mr-choice:has(input:checked) {
+  border-color: var(--fh-emerald-630);
+  background: var(--fh-emerald-80);
+}
+
+.mr-choice__name {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.mr-fields {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+}
+
+.mr-field {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.mr-label {
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-primary);
+}
+
+.mr-optional {
+  font-weight: 400;
+  color: var(--color-text-muted);
+}
+
+.mr-input {
+  width: 100%;
+  min-height: 44px;
+  padding: 10px 14px;
+  border: 1px solid var(--fh-gray-200);
+  border-radius: var(--fh-radius-12);
+  background: var(--fh-white);
+  font-family: inherit;
+  font-size: 15px;
+  color: var(--color-text-primary);
+}
+
+textarea.mr-input {
+  resize: vertical;
+  line-height: 1.5;
+}
+
+.mr-input.is-invalid {
+  border-color: var(--fh-red-700);
+}
+
+.mr-hint,
+.mr-error {
+  font-size: 13px;
+}
+
+.mr-hint {
+  color: var(--color-text-muted);
+}
+
+.mr-error {
+  color: var(--fh-red-700);
+  margin-top: 6px;
+}
+
+.mr-form-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+}
+
+/* Cancel confirmation (meal-plan-requests.js) */
+.mr-dialog {
+  width: min(400px, calc(100vw - 32px));
+  margin: auto;
+  border: none;
+  border-radius: var(--fh-radius-20);
+  padding: 24px;
+  font-family: var(--font-family);
+  color: var(--color-text-primary);
+}
+
+.mr-dialog::backdrop {
+  background: var(--fh-gray-900-a56);
+}
+
+.mr-dialog__title {
+  font-size: 18px;
+  font-weight: 700;
+  margin-bottom: 8px;
+}
+
+.mr-dialog__text {
+  font-size: 14px;
+  line-height: 1.5;
+  color: var(--color-text-muted);
+}
+
+.mr-dialog__text strong {
+  color: var(--color-text-primary);
+}
+
+.mr-dialog__actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 8px;
+  margin-top: 20px;
+}
+
+@media (max-width: 560px) {
+  .mr-header {
+    flex-wrap: wrap;
+  }
+
+  .mr-header__action {
+    width: 100%;
+    margin-left: 0;
+  }
+
+  .mr-choices {
+    grid-template-columns: 1fr;
+  }
+
+  .mr-request__foot {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  /* Primary button on top, thumb-reachable */
+  .mr-form-actions {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .mr-actions {
+    justify-content: stretch;
+  }
+
+  .mr-actions > *,
+  .mr-actions .mr-btn {
+    flex: 1;
+    width: 100%;
+  }
+}
