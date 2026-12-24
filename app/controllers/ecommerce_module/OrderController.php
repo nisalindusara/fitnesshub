@@ -61,16 +61,18 @@ class OrderController extends Controller
 
     public function createOrderForCustomerByStaff(): void
     {
+        header('Content-Type: application/json');
+
         try {
             $orderId = OrderService::validateAndCreateOrder();
-            $this->redirect('/portal/orders/view?id=' . $orderId . '&success=1');
-        } catch (InvalidArgumentException $e) {
-            $this->redirect('/portal/orders/create?error=' . urlencode($e->getMessage()));
+            echo json_encode(['redirect' => '/portal/orders/view?id=' . $orderId . '&success=1']);
         } catch (PDOException $e) {
             error_log($e->getMessage());
-            $this->redirect('/portal/orders/create?error=order_creation_failed');
-        } catch (RuntimeException $e) {
-            $this->redirect('/portal/orders/create?error=' . urlencode($e->getMessage()));
+            http_response_code(500);
+            echo json_encode(['error' => 'The order could not be saved. Please try again.']);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            http_response_code(422);
+            echo json_encode(['error' => $e->getMessage()]);
         }
     }
 

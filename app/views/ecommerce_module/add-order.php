@@ -28,6 +28,8 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
         <div class="view-body">
 
+            <div class="order-error" id="order-error" role="alert" hidden></div>
+
             <!-- Customer Section-->
             <section class="section-card">
 
@@ -183,7 +185,8 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                 </div>
 
                 <input type="hidden" name="shipping_method_id" id="shipping_method_id"
-                    value="<?= !empty($shippingMethods) ? (int) $shippingMethods[0]['id'] : '' ?>">            </section>
+                    value="<?= !empty($shippingMethods) ? (int) $shippingMethods[0]['id'] : '' ?>">
+            </section>
 
             <!-- Order summary -->
             <section class="section-card mt-16">
@@ -318,7 +321,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
         function addToCart(product) {
             const existing = cart.find(i => i.variant_id === product.variant_id);
             if (existing) {
-                existing.quantity += 1;
+                existing.quantity = Math.min(existing.quantity + 1, existing.stock_quantity);
             } else {
                 cart.push({
                     variant_id: product.variant_id,
@@ -448,6 +451,11 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
         // ---------- Validation gating the submit button ----------
         function validateForm() {
+            // a delivery order can't be completed straight away
+            const status = document.getElementById('status-select');
+            status.querySelector('[value="completed"]').disabled = currentRequiresAddress;
+            if (currentRequiresAddress) status.value = 'pending';
+
             const customerType = document.getElementById('customer_type').value;
             const customerOk = customerType === 'member' ?
                 !!document.getElementById('member_id').value :
@@ -471,6 +479,40 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
         document.addEventListener('click', e => {
             if (!memberSearch.contains(e.target)) memberResults.classList.remove('open');
             if (!productSearch.contains(e.target)) productResults.classList.remove('open');
+        });
+
+        const form = document.getElementById('order-form');
+        const banner = document.getElementById('order-error');
+        let sending = false;
+
+        form.addEventListener('submit', async e => {
+            e.preventDefault();
+            if (sending) return; // no double orders
+            sending = true;
+            banner.hidden = true;
+
+            let message = 'Something went wrong. Check the orders list before trying again.';
+            try {
+                const response = await fetch(form.action, {
+                    method: 'POST',
+                    body: new FormData(form)
+                });
+                const result = await response.json();
+                if (result.redirect) {
+                    window.location.href = result.redirect;
+                    return;
+                }
+                message = result.error || message;
+            } catch (err) {
+                console.error(err);
+            }
+
+            banner.textContent = message;
+            banner.hidden = false;
+            banner.scrollIntoView({
+                block: 'center'
+            });
+            sending = false;
         });
 
         renderCart();
