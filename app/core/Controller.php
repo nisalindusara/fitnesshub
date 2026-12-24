@@ -9,7 +9,7 @@ class Controller
         $this->route = $route;
     }
 
-    protected function redirect(string $path): void
+    protected function redirect(string $path): never
     {
         header('Location: ' . $path);
         exit;

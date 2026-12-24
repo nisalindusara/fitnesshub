@@ -3,43 +3,34 @@
 class Payment extends Model
 {
     /**
-     * Records a payment for an order. Wrapped in a transaction since this
-     * writes to two tables (payments header + order_payments link) that
-     * must both succeed together — a payment row with no extension-table
-     * link would be an orphaned, meaningless record.
+     * Records a payment in payments and links it in order_payments.
+     * Opens no transaction: call it inside one (Order::createOrder does), so
+     * that neither row is left without the other. Errors are thrown.
      *
      * $paymentData must include: amount, method, recorded_by, verification_status, notes (optional)
      */
-    public function recordForOrder(array $paymentData, int $orderId): int|false
+    public function recordPaymentForOrder(array $paymentData, int $orderId): int
     {
-        try {
-            $this->db->beginTransaction();
+        $insertPayment = "INSERT INTO payments (amount, method, verification_status, recorded_by, notes)
+                           VALUES (:amount, :method, :verification_status, :recorded_by, :notes)";
+        $stmt = $this->db->prepare($insertPayment);
+        $stmt->execute([
+            ':amount'              => $paymentData['amount'],
+            ':method'              => $paymentData['method'],
+            ':verification_status' => $paymentData['verification_status'],
+            ':recorded_by'         => $paymentData['recorded_by'],
+            ':notes'               => $paymentData['notes'] ?? null,
+        ]);
 
-            $insertPayment = "INSERT INTO payments (amount, method, verification_status, recorded_by, notes)
-                               VALUES (:amount, :method, :verification_status, :recorded_by, :notes)";
-            $stmt = $this->db->prepare($insertPayment);
-            $stmt->execute([
-                ':amount'              => $paymentData['amount'],
-                ':method'              => $paymentData['method'],
-                ':verification_status' => $paymentData['verification_status'],
-                ':recorded_by'         => $paymentData['recorded_by'],
-                ':notes'               => $paymentData['notes'] ?? null,
-            ]);
+        $paymentId = (int) $this->db->lastInsertId();
 
-            $paymentId = (int) $this->db->lastInsertId();
+        $insertLink = "INSERT INTO order_payments (payment_id, order_id) VALUES (:payment_id, :order_id)";
+        $this->db->prepare($insertLink)->execute([
+            ':payment_id' => $paymentId,
+            ':order_id'   => $orderId,
+        ]);
 
-            $insertLink = "INSERT INTO order_payments (payment_id, order_id) VALUES (:payment_id, :order_id)";
-            $this->db->prepare($insertLink)->execute([
-                ':payment_id' => $paymentId,
-                ':order_id'   => $orderId,
-            ]);
-
-            $this->db->commit();
-            return $paymentId;
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            return false;
-        }
+        return $paymentId;
     }
 
     public function recordForMembership(array $paymentData, int $orderId) {}

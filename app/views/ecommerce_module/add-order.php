@@ -126,6 +126,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                                 <input type="checkbox" id="payment_confirmed">
                                 I've confirmed this payment was received
                             </label>
+                            <div class="field-error" id="payment-error">Confirm the payment to complete this order.</div>
                         </div>
                     </div>
 
@@ -204,7 +205,6 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 <script>
     (function() {
         let cart = [];
-        let selectedMemberId = null;
 
         // ---------- Customer type toggle ----------
         const customerToggleBtns = document.querySelectorAll('[data-customer-type]');
@@ -228,6 +228,8 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
         memberSearch.addEventListener('input', () => {
             clearTimeout(memberDebounce);
+            document.getElementById('member_id').value = '';
+            validateForm();
             const term = memberSearch.value.trim();
             if (term.length < 2) {
                 memberResults.classList.remove('open');
@@ -248,7 +250,6 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                                 const name = `${m.first_name} ${m.last_name}`;
                                 el.textContent = `${name} (${m.phone_number ?? 'no phone'})`;
                                 el.addEventListener('click', () => {
-                                    selectedMemberId = m.member_id;
                                     document.getElementById('member_id').value = m.member_id;
                                     memberSearch.value = name;
                                     memberResults.classList.remove('open');
@@ -295,9 +296,10 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                             data.forEach(p => {
                                 const el = document.createElement('div');
                                 el.className = 'search-result-item' + (p.in_stock ? '' : ' disabled');
-                                el.innerHTML = p.display_name + '<div class="meta">' +
-                                    (p.in_stock ? 'Rs. ' + p.price.toFixed(2) + ' — ' + p.stock_quantity + ' in stock' : 'Out of stock') +
-                                    '</div>';
+                                const meta = document.createElement('div');
+                                meta.className = 'meta';
+                                meta.textContent = p.in_stock ? 'Rs. ' + p.price.toFixed(2) + ' — ' + p.stock_quantity + ' in stock' : 'Out of stock';
+                                el.append(p.display_name, meta);
                                 if (p.in_stock) {
                                     el.addEventListener('click', () => {
                                         addToCart(p);
@@ -346,11 +348,12 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
             cart.forEach((item, idx) => {
                 const row = document.createElement('tr');
                 row.innerHTML =
-                    '<td>' + item.display_name + '</td>' +
+                    '<td></td>' +
                     '<td>Rs. ' + item.price.toFixed(2) + '</td>' +
                     '<td><input type="number" min="1" max="' + item.stock_quantity + '" value="' + item.quantity + '" class="cart-qty-input" data-idx="' + idx + '"></td>' +
                     '<td>Rs. ' + (item.price * item.quantity).toFixed(2) + '</td>' +
                     '<td><button type="button" class="cart-remove" data-idx="' + idx + '">Remove</button></td>';
+                row.cells[0].textContent = item.display_name;
                 body.appendChild(row);
             });
 
@@ -395,12 +398,17 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
                 const needsConfirm = method === 'bank_transfer' || method === 'other';
                 document.getElementById('payment-confirm-wrap').classList.toggle('hidden-field', !needsConfirm);
-                if (!needsConfirm) document.getElementById('payment_confirmed').checked = false;
+                if (!needsConfirm) {
+                    document.getElementById('payment_confirmed').checked = false;
+                    document.getElementById('payment_confirmed_hidden').value = '';
+                }
+                validateForm();
             });
         });
 
         document.getElementById('payment_confirmed').addEventListener('change', e => {
             document.getElementById('payment_confirmed_hidden').value = e.target.checked ? '1' : '';
+            validateForm();
         });
 
         // ---------- Shipping method ----------
@@ -448,11 +456,15 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
             const cartOk = cart.length > 0;
             const addressOk = !currentRequiresAddress || document.getElementById('delivery_address').value.trim() !== '';
 
+            const method = document.getElementById('payment_method').value;
+            const paymentOk = method === 'cash' || method === 'card' || document.getElementById('payment_confirmed').checked;
+
+            document.getElementById('payment-error').classList.toggle('show', !paymentOk);
             document.getElementById('member-error').classList.toggle('show', customerType === 'member' && !customerOk && memberSearch.value !== '');
             document.getElementById('cart-error').classList.toggle('show', !cartOk);
             document.getElementById('address-error').classList.toggle('show', currentRequiresAddress && !addressOk);
 
-            document.getElementById('submit-btn').disabled = !(customerOk && cartOk && addressOk);
+            document.getElementById('submit-btn').disabled = !(customerOk && cartOk && addressOk && paymentOk);
         }
 
         // Close dropdowns when clicking outside

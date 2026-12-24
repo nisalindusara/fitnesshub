@@ -2,7 +2,7 @@
 
 class ProductVariant extends Model
 {
-    public function findById(int $id): array|false
+    public function findProductVariantById(int $id): array|false
     {
         $query = "SELECT pv.*, p.name AS product_name
                   FROM product_variants pv
