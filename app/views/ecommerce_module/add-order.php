@@ -1,17 +1,11 @@
 <?php
 $pageStyles = ['staff/ecommerce_module/add-order'];
-
-/**
- * Create-order form. Static HTML/CSS is unchanged from your original,
- * except: wrapped in a real <form>, added hidden inputs for everything
- * JS needs to submit, made the toggle/method buttons interactive, and
- * added a live cart + summary calculation.
- */
 ?>
 
 <form method="POST" action="/portal/orders/create" id="order-form">
 
     <div class="add-order-view">
+
         <header class="view-header">
             <div class="header-breadcrumb">
                 <a href="/portal/orders" class="icon-btn">
@@ -34,14 +28,17 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
         <div class="view-body">
 
-            <!-- Customer -->
+            <!-- Customer Section-->
             <section class="section-card">
+
                 <div class="section-label">CUSTOMER</div>
+
                 <div class="toggle-group">
                     <button type="button" class="toggle-btn toggle-active" data-customer-type="member">Member</button>
                     <button type="button" class="toggle-btn" data-customer-type="guest">Guest</button>
                 </div>
 
+                <!-- Customer Section- Member input fields -->
                 <div id="member-fields" class="input-group mt-20">
                     <label class="field-label">Search by name or phone</label>
                     <div class="input-wrapper">
@@ -51,6 +48,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                     <div class="field-error" id="member-error">Please select a member.</div>
                 </div>
 
+                <!-- Customer Section - Guest input fields -->
                 <div id="guest-fields" class="input-group mt-20 hidden-field">
                     <label class="field-label">Guest Name</label>
                     <input type="text" class="text-input" id="guest_name_input" placeholder="Guest full name">
@@ -62,22 +60,31 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                 <input type="hidden" name="member_id" id="member_id">
                 <input type="hidden" name="guest_name" id="guest_name">
                 <input type="hidden" name="guest_phone" id="guest_phone">
+
             </section>
 
-            <!-- Products -->
+            <!-- Products - Section -->
             <section class="section-card mt-16">
+
                 <div class="section-label">PRODUCTS</div>
+
+                <!-- Search products bar -->
                 <div class="input-group mt-12">
+
                     <label class="field-label">Search product by name or SKU</label>
                     <div class="input-wrapper">
                         <input type="text" class="text-input" id="product-search" placeholder="Search products...">
                     </div>
                     <div class="search-results" id="product-results"></div>
+
                 </div>
 
+                <!-- Products list - Empty -->
                 <div class="empty-state mt-16" id="cart-empty">
                     <span class="empty-state-text">No items added yet</span>
                 </div>
+
+                <!-- Products list - Filled -->
                 <table class="cart-table hidden-field" id="cart-table">
                     <thead>
                         <tr>
@@ -90,13 +97,20 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                     </thead>
                     <tbody id="cart-body"></tbody>
                 </table>
+
                 <div class="field-error" id="cart-error">Add at least one item.</div>
+
             </section>
 
-            <!-- Payment & Fulfillment -->
+            <!-- Payment & Fulfillment section -->
             <section class="section-card mt-16">
+
                 <div class="section-label">PAYMENT & FULFILLMENT</div>
+
+                <!-- First row - Payment method & order status -->
                 <div class="grid-2-col mt-12">
+
+                    <!-- Payment Methods input -->
                     <div class="input-group">
                         <label class="field-label">Payment Method</label>
                         <div class="payment-methods-grid">
@@ -105,6 +119,8 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                             <button type="button" class="method-btn" data-payment="bank_transfer">Bank Transfer</button>
                             <button type="button" class="method-btn" data-payment="other">Other</button>
                         </div>
+
+                        <!-- Bank transfer confirmation option -->
                         <div id="payment-confirm-wrap" class="input-group mt-12 hidden-field">
                             <label class="field-label" style="display:flex; align-items:center; gap:6px; font-weight:400;">
                                 <input type="checkbox" id="payment_confirmed">
@@ -112,6 +128,8 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                             </label>
                         </div>
                     </div>
+
+                    <!-- Order status input -->
                     <div class="input-group">
                         <label class="field-label">Order Status</label>
                         <select class="dropdown-select" name="status" id="status-select">
@@ -120,7 +138,10 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                         </select>
                         <span class="helper-text">Walk-in orders paid in full can be marked Completed directly.</span>
                     </div>
+
                 </div>
+
+                <!-- Second Row - internal notes -->
                 <div class="input-group mt-16">
                     <label class="field-label">Internal Notes (optional)</label>
                     <textarea class="textarea-input" name="notes" placeholder="e.g. member requested gift wrapping"></textarea>
@@ -128,11 +149,15 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
                 <input type="hidden" name="payment_method" id="payment_method" value="cash">
                 <input type="hidden" name="payment_confirmed" id="payment_confirmed_hidden" value="">
+
             </section>
 
-            <!-- Shipping -->
+            <!-- Shipping section -->
             <section class="section-card mt-16">
+
                 <div class="section-label">SELECT SHIPPING METHOD</div>
+
+                <!-- Shipping methods -->
                 <div class="input-group mt-12">
                     <label class="field-label">Shipping Method</label>
                     <div class="shipping-methods-flex" id="shipping-methods">
@@ -148,18 +173,18 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                         <?php endforeach; ?>
                     </div>
                 </div>
+
+                <!-- Shipping address -->
                 <div class="input-group mt-16 hidden-field" id="address-field-wrap">
                     <label class="field-label">Shipping Address</label>
-                    <textarea class="textarea-input" id="delivery_address" placeholder="Enter shipping address here"></textarea>
+                    <textarea class="textarea-input" id="delivery_address" name="delivery_address" maxlength="150" placeholder="Enter shipping address here"></textarea>
                     <div class="field-error" id="address-error">Delivery address is required for this shipping method.</div>
                 </div>
 
                 <input type="hidden" name="shipping_method_id" id="shipping_method_id"
-                    value="<?= !empty($shippingMethods) ? (int) $shippingMethods[0]['id'] : '' ?>">
-                <input type="hidden" name="delivery_address" id="delivery_address_hidden">
-            </section>
+                    value="<?= !empty($shippingMethods) ? (int) $shippingMethods[0]['id'] : '' ?>">            </section>
 
-            <!-- Summary -->
+            <!-- Order summary -->
             <section class="section-card mt-16">
                 <div class="summary-list">
                     <div class="summary-row"><span class="summary-label">Subtotal</span><span class="summary-val" id="sum-subtotal">Rs. 0.00</span></div>
@@ -183,6 +208,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
 
         // ---------- Customer type toggle ----------
         const customerToggleBtns = document.querySelectorAll('[data-customer-type]');
+
         customerToggleBtns.forEach(btn => {
             btn.addEventListener('click', () => {
                 customerToggleBtns.forEach(b => b.classList.remove('toggle-active'));
@@ -219,11 +245,12 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                             data.forEach(m => {
                                 const el = document.createElement('div');
                                 el.className = 'search-result-item';
-                                el.textContent = m.display_name;
+                                const name = `${m.first_name} ${m.last_name}`;
+                                el.textContent = `${name} (${m.phone_number ?? 'no phone'})`;
                                 el.addEventListener('click', () => {
                                     selectedMemberId = m.member_id;
                                     document.getElementById('member_id').value = m.member_id;
-                                    memberSearch.value = m.display_name;
+                                    memberSearch.value = name;
                                     memberResults.classList.remove('open');
                                     validateForm();
                                 });
@@ -400,10 +427,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
             currentRequiresAddress = defaultShippingBtn.dataset.requiresAddress === '1';
         }
 
-        document.getElementById('delivery_address').addEventListener('input', e => {
-            document.getElementById('delivery_address_hidden').value = e.target.value;
-            validateForm();
-        });
+        document.getElementById('delivery_address').addEventListener('input', validateForm);
 
         // ---------- Summary ----------
         function updateSummary() {

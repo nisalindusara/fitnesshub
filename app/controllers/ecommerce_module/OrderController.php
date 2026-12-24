@@ -66,7 +66,7 @@ class OrderController extends Controller
         }
 
         try {
-            $customer = OrderService::resolveCustomer($_POST);
+            $customer = OrderService::resolveOrderCustomer($_POST);
         } catch (InvalidArgumentException $e) {
             $this->redirect('/portal/orders/create?error=' . urlencode($e->getMessage()));
             return;
@@ -81,9 +81,9 @@ class OrderController extends Controller
             return;
         }
 
-        $handler = ShippingHandlerFactory::make($shippingMethodRow['key']);
+        $address = $shippingMethodRow['requires_address'] ? trim($_POST['delivery_address'] ?? '') : '';
 
-        if (!$handler->validate($_POST)) {
+        if ($shippingMethodRow['requires_address'] && ($address === '' || mb_strlen($address) > 150)) {
             $this->redirect('/portal/orders/create?error=missing_shipping_details');
             return;
         }
@@ -107,7 +107,7 @@ class OrderController extends Controller
             $subtotal += $variant['price'] * (int) $item['quantity'];
         }
 
-        $shippingCost = $handler->calculateCost(['subtotal' => $subtotal]);
+        $shippingCost = (float) $shippingMethodRow['base_cost'];
         $totalAmount = $subtotal + $shippingCost;
 
         $orderData = [
@@ -117,6 +117,7 @@ class OrderController extends Controller
             'placed_by'          => $_SESSION['user_id'],
             'shipping_method_id' => $shippingMethodRow['id'],
             'shipping_cost'      => $shippingCost,
+            'delivery_address_line1' => $address ?: null,
             'subtotal'           => $subtotal,
             'discount_amount'    => 0.00,
             'tax_amount'         => 0.00,

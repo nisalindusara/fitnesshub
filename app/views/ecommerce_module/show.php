@@ -316,18 +316,18 @@ $itemCount = count($items);
                             <?php if ($isDelivery): ?>
                                 <?php
                                 $addressLines = array_filter([
-                                    $order['delivery_address'] ?? '',
+                                    $order['delivery_address_line1'] ?? '',
                                     trim(($order['delivery_city'] ?? '') . ' ' . ($order['delivery_postal_code'] ?? '')),
                                 ]);
                                 ?>
-                                <?php if (!empty($order['delivery_recipient_name']) || $addressLines): ?>
+                                <?php if (!empty($order['delivery_name']) || $addressLines): ?>
                                     <div class="detail-item">
                                         <p class="detail-label">Recipient</p>
-                                        <p class="detail-value"><?= os_e($order['delivery_recipient_name'] ?? '—') ?></p>
+                                        <p class="detail-value"><?= os_e($order['delivery_name'] ?? $order['customer_name'] ?? '—') ?></p>
                                     </div>
                                     <div class="detail-item">
                                         <p class="detail-label">Recipient phone</p>
-                                        <p class="detail-value"><?= os_e($order['delivery_phone'] ?? '—') ?></p>
+                                        <p class="detail-value"><?= os_e($order['delivery_phone'] ?? $order['guest_phone'] ?? $order['member_phone'] ?? '—') ?></p>
                                     </div>
                                     <div class="detail-item">
                                         <p class="detail-label">Delivery address</p>

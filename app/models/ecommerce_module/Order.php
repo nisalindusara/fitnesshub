@@ -92,11 +92,11 @@ class Order extends Model
             $insertOrder = "INSERT INTO orders
                 (order_number, member_id, guest_name, guest_phone, placed_by,
                  shipping_method_id, shipping_cost, subtotal, discount_amount,
-                 tax_amount, total_amount, notes, status)
+                 tax_amount, total_amount, notes, delivery_address_line1, status)
                 VALUES
                 (:order_number, :member_id, :guest_name, :guest_phone, :placed_by,
                  :shipping_method_id, :shipping_cost, :subtotal, :discount_amount,
-                 :tax_amount, :total_amount, :notes, 'pending')";
+                 :tax_amount, :total_amount, :notes, :delivery_address_line1, 'pending')";
 
             $stmt = $this->db->prepare($insertOrder);
             $stmt->execute([
@@ -112,6 +112,7 @@ class Order extends Model
                 ':tax_amount'          => $orderData['tax_amount'],
                 ':total_amount'        => $orderData['total_amount'],
                 ':notes'               => $orderData['notes'] ?? null,
+                ':delivery_address_line1' => $orderData['delivery_address_line1'] ?? null,
             ]);
 
             $orderId = (int) $this->db->lastInsertId();

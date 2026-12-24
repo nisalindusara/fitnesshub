@@ -7,7 +7,7 @@
  */
 class OrderService
 {
-    public static function resolveCustomer(array $post): array
+    public static function resolveOrderCustomer(array $post): array
     {
         $customerType = $post['customer_type'] ?? 'member';
 
