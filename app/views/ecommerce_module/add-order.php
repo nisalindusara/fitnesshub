@@ -245,11 +245,12 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                             data.forEach(m => {
                                 const el = document.createElement('div');
                                 el.className = 'search-result-item';
-                                el.textContent = m.display_name;
+                                const name = `${m.first_name} ${m.last_name}`;
+                                el.textContent = `${name} (${m.phone_number ?? 'no phone'})`;
                                 el.addEventListener('click', () => {
                                     selectedMemberId = m.member_id;
                                     document.getElementById('member_id').value = m.member_id;
-                                    memberSearch.value = m.display_name;
+                                    memberSearch.value = name;
                                     memberResults.classList.remove('open');
                                     validateForm();
                                 });
