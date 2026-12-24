@@ -56,12 +56,21 @@ class OrderController extends Controller
     {
         $shippingModel = new ShippingMethod();
         $data['shippingMethods'] = $shippingModel->getAllActiveShippingMethods();
+        $data['csrf'] = $_SESSION['order_csrf'] ??= bin2hex(random_bytes(32));
         $this->render('ecommerce_module/add-order', 'staff-layout', $data);
     }
 
     public function createOrderForCustomerByStaff(): void
     {
         header('Content-Type: application/json');
+
+        // CSRF check
+        $token = $_POST['csrf'] ?? null;
+        if (!is_string($token) || !hash_equals($_SESSION['order_csrf'] ?? '', $token) || $token === '') {
+            http_response_code(403);
+            echo json_encode(['error' => 'This form has expired. Reload the page and try again.']);
+            return;
+        }
 
         try {
             $orderId = OrderService::validateAndCreateOrder();

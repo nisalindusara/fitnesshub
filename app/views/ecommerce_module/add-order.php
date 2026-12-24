@@ -203,6 +203,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
     </div>
 
     <input type="hidden" name="items_json" id="items_json" value="[]">
+    <input type="hidden" name="csrf" value="<?= htmlspecialchars($csrf) ?>">
 </form>
 
 <script>
