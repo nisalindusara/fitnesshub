@@ -177,14 +177,12 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
                 <!-- Shipping address -->
                 <div class="input-group mt-16 hidden-field" id="address-field-wrap">
                     <label class="field-label">Shipping Address</label>
-                    <textarea class="textarea-input" id="delivery_address" placeholder="Enter shipping address here"></textarea>
+                    <textarea class="textarea-input" id="delivery_address" name="delivery_address" maxlength="150" placeholder="Enter shipping address here"></textarea>
                     <div class="field-error" id="address-error">Delivery address is required for this shipping method.</div>
                 </div>
 
                 <input type="hidden" name="shipping_method_id" id="shipping_method_id"
-                    value="<?= !empty($shippingMethods) ? (int) $shippingMethods[0]['id'] : '' ?>">
-                <input type="hidden" name="delivery_address" id="delivery_address_hidden">
-            </section>
+                    value="<?= !empty($shippingMethods) ? (int) $shippingMethods[0]['id'] : '' ?>">            </section>
 
             <!-- Order summary -->
             <section class="section-card mt-16">
@@ -428,10 +426,7 @@ $pageStyles = ['staff/ecommerce_module/add-order'];
             currentRequiresAddress = defaultShippingBtn.dataset.requiresAddress === '1';
         }
 
-        document.getElementById('delivery_address').addEventListener('input', e => {
-            document.getElementById('delivery_address_hidden').value = e.target.value;
-            validateForm();
-        });
+        document.getElementById('delivery_address').addEventListener('input', validateForm);
 
         // ---------- Summary ----------
         function updateSummary() {

@@ -81,7 +81,9 @@ class OrderController extends Controller
             return;
         }
 
-        if ($shippingMethodRow['requires_address'] && trim($_POST['delivery_address'] ?? '') === '') {
+        $address = $shippingMethodRow['requires_address'] ? trim($_POST['delivery_address'] ?? '') : '';
+
+        if ($shippingMethodRow['requires_address'] && ($address === '' || mb_strlen($address) > 150)) {
             $this->redirect('/portal/orders/create?error=missing_shipping_details');
             return;
         }
@@ -115,6 +117,7 @@ class OrderController extends Controller
             'placed_by'          => $_SESSION['user_id'],
             'shipping_method_id' => $shippingMethodRow['id'],
             'shipping_cost'      => $shippingCost,
+            'delivery_address_line1' => $address ?: null,
             'subtotal'           => $subtotal,
             'discount_amount'    => 0.00,
             'tax_amount'         => 0.00,
