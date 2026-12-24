@@ -15,9 +15,9 @@ class PaymentVerificationService
 {
     private const SELF_VERIFYING_METHODS = ['cash', 'card'];
 
-    public static function determineStatus(string $method, bool $staffConfirmed): string
+    public static function determineStatus(string $paymentMethod, bool $staffConfirmed): string
     {
-        if (in_array($method, self::SELF_VERIFYING_METHODS, true)) {
+        if (in_array($paymentMethod, self::SELF_VERIFYING_METHODS, true)) {
             return 'verified';
         }
 
