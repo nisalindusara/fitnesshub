@@ -17,28 +17,45 @@ class AnalyticsController extends Controller
         $this->render('analytics_module/member_performance', 'staff-layout');
     }
 
-    // Reports hub. Not connected to the database yet — shows sample data.
     public function showReportsScreen(): void
     {
-        $this->render('staff/preview-screen', 'staff-layout', [
-            'pageTitle' => 'Reports',
-            'subtitle'  => 'Pick a report to open.',
-            'stats' => [
-                ['label' => 'Revenue this month', 'value' => 'Rs. 1.24M', 'meta' => '+8% vs last month'],
-                ['label' => 'New members', 'value' => 23, 'meta' => 'This month'],
-                ['label' => 'Class fill rate', 'value' => '81%', 'meta' => 'Last 30 days'],
-                ['label' => 'At-risk members', 'value' => 6, 'meta' => 'Attendance dropping', 'alert' => true],
-            ],
-            'table' => [
-                'title'   => 'Reports',
-                'columns' => ['Report', 'Covers', 'Updated'],
-                'rows'    => [
-                    [['text' => 'Member performance', 'sub' => 'Attendance and workout completion for one member'], 'Members', 'Live'],
-                    [['text' => 'At-risk members', 'sub' => 'Members whose attendance or adherence is dropping'], 'Retention', 'Daily'],
-                ],
-                'links' => ['/portal/reports/member-performance', '/portal/reports/at-risk'],
-            ],
+        $fromDate = $this->reportDateInput('from', date('Y-m-01'));
+        $toDate = $this->reportDateInput('to', date('Y-m-d'));
+
+        $overview = null;
+        $reportError = null;
+
+        try {
+            $overview = (new ReportingService())->getReportsOverviewData(
+                $fromDate,
+                $toDate,
+                $toDate
+            );
+        } catch (InvalidArgumentException $e) {
+            http_response_code(400);
+            $reportError = $e->getMessage();
+        } catch (PDOException $e) {
+            error_log('Reports overview query failed: ' . $e->getMessage());
+            http_response_code(500);
+            $reportError = 'The report could not be loaded. Please try again.';
+        }
+
+        $this->render('analytics_module/reports', 'staff-layout', [
+            'pageTitle'   => 'Reports',
+            'fromDate'    => $fromDate,
+            'toDate'      => $toDate,
+            'overview'    => $overview,
+            'reportError' => $reportError,
         ]);
+    }
+
+    private function reportDateInput(string $key, string $default): string
+    {
+        if (!isset($_GET[$key]) || !is_string($_GET[$key])) {
+            return $default;
+        }
+
+        return trim($_GET[$key]);
     }
 
     // Members likely to cancel. Not connected to the database yet — shows sample data.
