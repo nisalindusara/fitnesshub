@@ -47,12 +47,6 @@ class DashboardController extends Controller
                 in_array($section['permission'], $permissions, true)
         );
 
-        if (!$visibleSections) {
-            http_response_code(403);
-            $this->render('errors/403', 'staff-layout');
-            return;
-        }
-
         $requested = $_GET['section'] ?? null;
 
         if (is_string($requested) && isset($visibleSections[$requested])) {
