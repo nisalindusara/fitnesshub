@@ -907,3 +907,19 @@
     font-size: 14px;
     box-shadow: 0 10px 24px -8px var(--fh-black-a30);
 }
+
+/* Link from the library panel to the Exercise Library page */
+:where(.page-daily-plan-module-workout-plan) .wp-lib-manage {
+    display: block;
+    margin-top: 12px;
+    padding-top: 12px;
+    border-top: 1px solid var(--fh-neutral-870-a06);
+    font-size: 13px;
+    color: var(--fh-neutral-870-a60);
+    text-decoration: underline;
+    text-underline-offset: 3px;
+}
+
+:where(.page-daily-plan-module-workout-plan) .wp-lib-manage:hover {
+    color: var(--fh-neutral-870);
+}

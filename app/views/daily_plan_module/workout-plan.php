@@ -365,6 +365,7 @@ if ($hasDraft) {
                     <?php endforeach; ?>
                     <p class="wp-lib-empty" id="wp-lib-empty" hidden>No exercises match.</p>
                 </div>
+                <a class="wp-lib-manage" href="/portal/exercises" target="_blank" rel="noopener">Edit or remove exercises in the Exercise Library</a>
             </section>
         </aside>
     </div>
