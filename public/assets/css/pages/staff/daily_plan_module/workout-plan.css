@@ -923,3 +923,24 @@
 :where(.page-daily-plan-module-workout-plan) .wp-lib-manage:hover {
     color: var(--fh-neutral-870);
 }
+
+/* Client flag (set from My Clients > Manage) */
+:where(.page-daily-plan-module-workout-plan) .wp-flag {
+    margin-top: 12px;
+    padding: 10px 12px;
+    border-radius: var(--fh-radius-8);
+    background: var(--fh-amber-70);
+}
+
+:where(.page-daily-plan-module-workout-plan) .wp-flag__title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+    color: var(--fh-amber-650);
+}
+
+:where(.page-daily-plan-module-workout-plan) .wp-flag__note {
+    margin: 2px 0 0;
+    font-size: 13px;
+    color: var(--fh-neutral-870-a70);
+}

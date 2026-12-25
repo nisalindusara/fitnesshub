@@ -247,6 +247,14 @@ if ($hasDraft) {
                         </svg>
                     </a>
                 </div>
+                <?php if (!empty($client['flag_title'])): ?>
+                    <div class="wp-flag">
+                        <p class="wp-flag__title">Flag: <?= htmlspecialchars($client['flag_title']) ?></p>
+                        <?php if (!empty($client['flag_note'])): ?>
+                            <p class="wp-flag__note"><?= htmlspecialchars($client['flag_note']) ?></p>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
                 <div class="wp-adherence">
                     <div class="wp-adherence__row">
                         <span>Adherence, last 30 days</span>
