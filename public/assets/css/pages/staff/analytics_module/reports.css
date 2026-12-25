@@ -1,0 +1,168 @@
+:where(.page-analytics-module-reports) .reports-page {
+  width: min(1200px, 100%);
+  margin: 0 auto;
+  padding: 28px;
+  color: var(--fh-slate-800);
+}
+
+:where(.page-analytics-module-reports) .reports-header {
+  margin-bottom: 24px;
+}
+
+:where(.page-analytics-module-reports) .reports-title {
+  margin: 0;
+  font-size: 28px;
+  font-weight: 750;
+}
+
+:where(.page-analytics-module-reports) .reports-subtitle {
+  margin: 8px 0 0;
+  color: var(--fh-slate-500);
+}
+
+:where(.page-analytics-module-reports) .reports-filter {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: end;
+  gap: 14px;
+  padding: 18px;
+  margin-bottom: 22px;
+  background: var(--fh-white);
+  border: 1px solid var(--fh-slate-200);
+  border-radius: 14px;
+}
+
+:where(.page-analytics-module-reports) .reports-filter__field {
+  display: grid;
+  gap: 6px;
+}
+
+:where(.page-analytics-module-reports) .reports-filter__field label {
+  color: var(--fh-slate-600);
+  font-size: 13px;
+  font-weight: 650;
+}
+
+:where(.page-analytics-module-reports) .reports-filter__field input {
+  min-width: 180px;
+  padding: 10px 12px;
+  border: 1px solid var(--fh-slate-300);
+  border-radius: 8px;
+  color: var(--fh-slate-800);
+  font: inherit;
+}
+
+:where(.page-analytics-module-reports) .reports-filter__field input:focus-visible {
+  outline: 2px solid var(--fh-green-500);
+  outline-offset: 2px;
+}
+
+:where(.page-analytics-module-reports) .reports-filter__submit {
+  padding: 11px 16px;
+  border: 0;
+  border-radius: 8px;
+  background: var(--fh-green-500);
+  color: var(--fh-white);
+  font: inherit;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+:where(.page-analytics-module-reports) .reports-filter__help {
+  flex-basis: 100%;
+  margin: 0;
+  color: var(--fh-slate-500);
+  font-size: 12px;
+}
+
+:where(.page-analytics-module-reports) .reports-alert {
+  display: grid;
+  gap: 6px;
+  padding: 16px;
+  margin-bottom: 20px;
+  border: 1px solid var(--fh-red-220);
+  border-radius: 10px;
+  background: var(--fh-red-35);
+  color: var(--fh-red-650);
+}
+
+:where(.page-analytics-module-reports) .reports-cards {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 16px;
+}
+
+:where(.page-analytics-module-reports) .reports-card {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--fh-slate-200);
+  border-radius: 12px;
+  background: var(--fh-white);
+}
+
+:where(.page-analytics-module-reports) .reports-card--alert {
+  border-color: var(--fh-amber-300);
+  background: var(--fh-amber-35);
+}
+
+:where(.page-analytics-module-reports) .reports-card__label,
+:where(.page-analytics-module-reports) .reports-card__meta {
+  margin: 0;
+  color: var(--fh-slate-500);
+  font-size: 13px;
+}
+
+:where(.page-analytics-module-reports) .reports-card__value {
+  margin: 10px 0 6px;
+  color: var(--fh-slate-850);
+  font-size: clamp(22px, 2.4vw, 30px);
+  font-weight: 750;
+  overflow-wrap: anywhere;
+}
+
+:where(.page-analytics-module-reports) .reports-links {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 18px 0;
+}
+
+:where(.page-analytics-module-reports) .reports-links h2 {
+  flex-basis: 100%;
+  margin: 0;
+  font-size: 18px;
+}
+
+:where(.page-analytics-module-reports) .reports-links a {
+  color: var(--fh-green-650);
+  font-weight: 650;
+  text-decoration: none;
+}
+
+:where(.page-analytics-module-reports) .reports-links a:hover {
+  text-decoration: underline;
+}
+
+@media (max-width: 760px) {
+  :where(.page-analytics-module-reports) .reports-page {
+    padding: 20px 14px;
+  }
+
+  :where(.page-analytics-module-reports) .reports-cards {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 480px) {
+  :where(.page-analytics-module-reports) .reports-cards {
+    grid-template-columns: 1fr;
+  }
+
+  :where(.page-analytics-module-reports) .reports-filter__field,
+  :where(.page-analytics-module-reports) .reports-filter__field input,
+  :where(.page-analytics-module-reports) .reports-filter__submit {
+    width: 100%;
+    box-sizing: border-box;
+  }
+}
