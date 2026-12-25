@@ -37,9 +37,7 @@ $escape = static fn($value): string =>
             <input
                 id="report-from"
                 name="from"
-                type="text"
-                inputmode="numeric"
-                placeholder="YYYY-MM-DD"
+                type="date"
                 value="<?= $escape($fromDate) ?>"
                 aria-describedby="report-date-help"
             >
@@ -50,9 +48,7 @@ $escape = static fn($value): string =>
             <input
                 id="report-to"
                 name="to"
-                type="text"
-                inputmode="numeric"
-                placeholder="YYYY-MM-DD"
+                type="date"
                 value="<?= $escape($toDate) ?>"
                 aria-describedby="report-date-help"
             >
