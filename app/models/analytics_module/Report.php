@@ -42,19 +42,21 @@ class Report extends Model
                       COUNT(DISTINCT user_id) AS active_member_count,
                       SUM(
                           CASE
-                              WHEN end_date BETWEEN :as_of_start
-                                  AND DATE_ADD(:as_of_end, INTERVAL 7 DAY)
+                              WHEN end_date BETWEEN :expiring_from
+                                  AND DATE_ADD(:expiring_to, INTERVAL 7 DAY)
                               THEN 1 ELSE 0
                           END
                       ) AS expiring_within_7_days
                   FROM user_memberships
                   WHERE status = 'ACTIVE'
-                    AND start_date <= :as_of_start
-                    AND end_date >= :as_of_end";
+                    AND start_date <= :active_from
+                    AND end_date >= :active_through";
 
         return $this->fetchOne($query, [
-            ':as_of_start' => $asOfDate,
-            ':as_of_end'   => $asOfDate,
+            ':expiring_from' => $asOfDate,
+            ':expiring_to'   => $asOfDate,
+            ':active_from'   => $asOfDate,
+            ':active_through' => $asOfDate,
         ]);
     }
 
@@ -174,7 +176,7 @@ class Report extends Model
                       SUM(
                           CASE
                               WHEN a.check_in_at >= :previous_start
-                               AND a.check_in_at < :recent_start
+                               AND a.check_in_at < :previous_end
                               THEN 1 ELSE 0
                           END
                       ) AS previous_visits,
@@ -210,8 +212,9 @@ class Report extends Model
 
         return $this->fetchAll($query, [
             ':previous_start' => $previousStartDate,
-            ':recent_start'   => $recentStartDate,
-            ':through_date'   => $throughDate,
+            'previous_end'   => $recentStartDate,
+            ':recent_start'  => $recentStartDate,
+            ':through_date'  => $throughDate,
         ]);
     }
 
@@ -389,7 +392,7 @@ class Report extends Model
             || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
             || $parsed->format('Y-m-d') !== $date
         ) {
-            throw new InvalidArgumentException('Report dates must use the YYYY-MM-DD format.');
+            throw new InvalidArgumentException('Date is invalid!');
         }
     }
 }
