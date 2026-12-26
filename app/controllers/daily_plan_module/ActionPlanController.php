@@ -1,44 +1,61 @@
 <?php
 
 /**
- * Workout / meal plans across all clients, and how well members stick to them.
- * Not connected to the database yet — shows sample data.
+ * Workout plans across all clients (real data), and how well members stick to
+ * them (Adherence: still sample data).
  */
 class ActionPlanController extends Controller
 {
     public function showAssignedPlansScreen(): void
     {
-        $plans = [
-            ['user example', 'Hypertrophy Block A', 'Instructor One', 'Sep 21 – Nov 15', 'published'],
-            ['user2 example', 'Group Strength Basics', 'Instructor One', 'Sep 28 – Oct 25', 'draft'],
-            ['Kasun Perera', 'Fat Loss Phase 1', 'Maya Thompson', 'Sep 07 – Oct 31', 'published'],
-            ['Nimali Fernando', 'Marathon Prep', 'Jordan Lee', 'Aug 17 – Oct 11', 'published'],
-            ['Dinesh Silva', 'Mobility Reset', 'Priya Nair', 'Jul 06 – Aug 30', 'archived'],
-        ];
+        // Instructors see the plans they wrote; managers see every plan
+        $isInstructor = Gate::allows('view_own_clients');
+        $data = (new PlanOverviewService())->assignedPlans((int) $_SESSION['user_id'], $isInstructor);
+        $summary = $data['summary'];
 
-        $tones = ['published' => 'success', 'draft' => 'warning', 'archived' => 'neutral'];
+        $stages = [
+            'active'   => ['tag' => 'Active', 'tone' => 'success'],
+            'upcoming' => ['tag' => 'Upcoming', 'tone' => 'success'],
+            'finished' => ['tag' => 'Finished', 'tone' => 'neutral'],
+            'draft'    => ['tag' => 'Draft', 'tone' => 'warning'],
+            'archived' => ['tag' => 'Archived', 'tone' => 'neutral'],
+        ];
+        $dates = fn($p) => date('M j', strtotime($p['start_date'])) . ' – ' . date('M j, Y', strtotime($p['end_date']));
 
         $this->render('staff/preview-screen', 'staff-layout', [
             'pageTitle' => 'Assigned Plans',
-            'subtitle'  => 'Workout and meal plans given to members.',
+            'subtitle'  => $isInstructor
+                ? 'The workout plans you have written for your clients. Open one to edit it.'
+                : 'Workout plans instructors have given to members.',
+            'isSample'  => false,
             'actions'   => [
                 ['label' => 'Adherence', 'href' => '/portal/adherence', 'permission' => 'view_adherence'],
                 ['label' => 'My clients', 'href' => '/portal/clients', 'primary' => true, 'permission' => 'view_own_clients'],
             ],
             'stats' => [
-                ['label' => 'Active plans', 'value' => 36, 'meta' => '4 published this week'],
-                ['label' => 'Drafts', 'value' => 5, 'meta' => 'Not visible to members yet'],
-                ['label' => 'Ending in 14 days', 'value' => 7, 'meta' => 'Plan the next block', 'alert' => true],
+                ['label' => 'Active plans', 'value' => $summary['active'],
+                 'meta' => $summary['published_this_week'] . ' published in the last 7 days'],
+                ['label' => 'Drafts', 'value' => $summary['drafts'], 'meta' => 'Not visible to members yet'],
+                ['label' => 'Ending in ' . PlanOverviewService::ENDING_SOON_DAYS . ' days', 'value' => $summary['ending_soon'],
+                 'meta' => $summary['ending_soon'] > 0 ? 'Plan the next block' : 'Nothing ending soon',
+                 'alert' => $summary['ending_soon'] > 0],
             ],
             'table' => [
-                'columns' => ['Member', 'Plan', 'Instructor', 'Dates', 'Status'],
-                'rows'    => array_map(fn($p) => [
-                    ['text' => $p[0]],
-                    $p[1],
-                    $p[2],
-                    $p[3],
-                    ['tag' => ucfirst($p[4]), 'tone' => $tones[$p[4]]],
-                ], $plans),
+                // An instructor's own list doesn't need an Instructor column
+                'columns' => $isInstructor
+                    ? ['Member', 'Plan', 'Dates', 'Status']
+                    : ['Member', 'Plan', 'Instructor', 'Dates', 'Status'],
+                'rows'    => array_map(fn($p) => array_values(array_filter([
+                    ['text' => $p['member_first_name'] . ' ' . $p['member_last_name'], 'sub' => $p['member_email']],
+                    ['text' => $p['name'], 'sub' => $p['goal'] . ' · ' . $p['duration_weeks'] . ' weeks'],
+                    $isInstructor ? null : $p['instructor_first_name'] . ' ' . $p['instructor_last_name'],
+                    $dates($p),
+                    $stages[$p['stage']],
+                ], fn($cell) => $cell !== null)), $data['plans']),
+                'links' => array_map(fn($p) => $p['can_edit'] ? '/portal/clients/workout-plan?member=' . (int) $p['member_id'] : null, $data['plans']),
+                'empty' => $isInstructor
+                    ? 'No workout plans yet. Open a client from My Clients to build one.'
+                    : 'No workout plans yet.',
             ],
         ]);
     }

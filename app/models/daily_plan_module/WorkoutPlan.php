@@ -217,4 +217,35 @@ class WorkoutPlan extends Model
             throw $e;
         }
     }
+
+    /**
+     * Plans for the Assigned Plans screen, with member and instructor names.
+     * $instructorId: only that instructor's plans; null = every plan (managers).
+     * is_client: the member is still on that instructor's client list.
+     */
+    public function listForStaff(?int $instructorId): array
+    {
+        $query = "SELECT p.id, p.member_id, p.instructor_id, p.name, p.goal, p.duration_weeks,
+                         p.start_date, p.status, p.published_at, p.updated_at,
+                         m.first_name AS member_first_name, m.last_name AS member_last_name, m.email AS member_email,
+                         i.first_name AS instructor_first_name, i.last_name AS instructor_last_name,
+                         EXISTS (SELECT 1 FROM instructor_clients ic
+                                 WHERE ic.instructor_id = p.instructor_id AND ic.member_id = p.member_id) AS is_client
+                  FROM workout_plans p
+                  JOIN users m ON m.id = p.member_id
+                  JOIN users i ON i.id = p.instructor_id";
+        $params = [];
+
+        if ($instructorId !== null) {
+            $query .= " WHERE p.instructor_id = :instructor_id";
+            $params[':instructor_id'] = $instructorId;
+        }
+
+        $query .= " ORDER BY FIELD(p.status, 'published', 'draft', 'archived'), p.start_date DESC, p.id DESC";
+
+        $stmt = $this->db->prepare($query);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }
