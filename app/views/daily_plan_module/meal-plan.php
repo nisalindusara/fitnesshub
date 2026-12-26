@@ -120,13 +120,55 @@ $optionRow = function (int $dow, string $meal, string $key, array $o) use ($opti
                     </div>
                 <?php endif; ?>
             </dl>
+            <?php if ($hasOwnPlan): ?>
+                <div class="mp-danger">
+                    <p class="mp-danger__title">Delete meal plan</p>
+                    <p class="mp-danger__text"><?= htmlspecialchars($request['first_name']) ?> stops seeing it straight away, along with what they've ticked off.</p>
+                    <button type="button" class="mp-btn mp-btn--sm mp-btn--danger-text" id="mp-delete-open">Delete meal plan</button>
+                </div>
+            <?php endif; ?>
         </aside>
     </div>
 </form>
 
+<?php if ($hasOwnPlan): ?>
+    <!-- Outside the plan form: forms can't be nested -->
+    <form method="post" action="/portal/meal-plan-requests/delete" id="mp-delete-form">
+        <input type="hidden" name="request_id" value="<?= (int) $request['id'] ?>">
+    </form>
+
+    <dialog class="mp-dialog" id="mp-delete-dialog" aria-labelledby="mp-delete-title">
+        <h2 class="mp-dialog__title" id="mp-delete-title">Delete <?= htmlspecialchars($memberName) ?>'s meal plan?</h2>
+        <p class="mp-dialog__text">
+            All the meals you wrote for them are removed, and so is their record of ticked-off meals.
+            This can't be undone. They can send you a new request afterwards.
+        </p>
+        <div class="mp-dialog__actions">
+            <button type="button" class="mp-btn" id="mp-delete-cancel">Cancel</button>
+            <button type="submit" class="mp-btn mp-btn--danger" form="mp-delete-form">Delete meal plan</button>
+        </div>
+    </dialog>
+<?php endif; ?>
+
 <template id="mp-option-template"><?= $optionRow(0, '__meal__', '__key__', []) ?></template>
 
 <script>
+    // Delete meal plan: confirm first. Without <dialog> support, fall back to the browser's confirm box.
+    (() => {
+        const open = document.getElementById('mp-delete-open');
+        const dialog = document.getElementById('mp-delete-dialog');
+        if (!open || !dialog) return;
+        open.addEventListener('click', () => {
+            if (typeof dialog.showModal === 'function') {
+                dialog.showModal();
+            } else if (window.confirm('Delete this meal plan? This cannot be undone.')) {
+                document.getElementById('mp-delete-form').submit();
+            }
+        });
+        document.getElementById('mp-delete-cancel').addEventListener('click', () => dialog.close());
+        dialog.addEventListener('click', (e) => { if (e.target === dialog) dialog.close(); });
+    })();
+
     (() => {
         const MAX_OPTIONS = <?= (int) $maxOptions ?>;
         const form = document.getElementById('mp-form');

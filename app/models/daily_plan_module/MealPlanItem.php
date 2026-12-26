@@ -77,6 +77,20 @@ class MealPlanItem extends Model
         }
     }
 
+    /**
+     * Deletes the meals this instructor wrote for the member and returns how many.
+     * The member's meal logs for those meals go with them (ON DELETE CASCADE).
+     */
+    public function deleteForMemberByInstructor(int $memberId, int $instructorId): int
+    {
+        $stmt = $this->db->prepare(
+            "DELETE FROM meal_plan_items WHERE member_id = :member_id AND instructor_id = :instructor_id"
+        );
+        $stmt->execute([':member_id' => $memberId, ':instructor_id' => $instructorId]);
+
+        return $stmt->rowCount();
+    }
+
     /** Year the member's meal plan was first set up, or null without a plan. */
     public function firstYearForMember(int $memberId): ?int
     {

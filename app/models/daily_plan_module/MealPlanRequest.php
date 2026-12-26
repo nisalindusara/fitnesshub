@@ -8,7 +8,10 @@ class MealPlanRequest extends Model
     /** Requests members sent to this instructor, pending first, newest first. */
     public function listForInstructor(int $instructorId): array
     {
-        $query = "SELECT " . self::COLUMNS . "
+        // has_plan: this instructor's meals are still in the member's plan (false after deleting it)
+        $query = "SELECT " . self::COLUMNS . ",
+                         EXISTS (SELECT 1 FROM meal_plan_items mpi
+                                 WHERE mpi.member_id = r.member_id AND mpi.instructor_id = r.instructor_id) AS has_plan
                   FROM meal_plan_requests r
                   JOIN users u ON u.id = r.member_id
                   WHERE r.instructor_id = :instructor_id
@@ -44,8 +47,11 @@ class MealPlanRequest extends Model
 
     /* ---------- Member side ---------- */
 
+    // has_plan: the instructor's meals are still in the member's plan (false once the instructor deletes it)
     private const MEMBER_COLUMNS = "r.id, r.member_id, r.instructor_id, r.goal, r.notes, r.status, r.requested_at, r.completed_at,
-                                    u.first_name, u.last_name, u.profile_image";
+                                    u.first_name, u.last_name, u.profile_image,
+                                    EXISTS (SELECT 1 FROM meal_plan_items mpi
+                                            WHERE mpi.member_id = r.member_id AND mpi.instructor_id = r.instructor_id) AS has_plan";
 
     /** Requests this member sent, pending first, newest first, with the instructor's name. */
     public function listForMember(int $memberId): array

@@ -10,6 +10,7 @@ $router->post('/portal/clients/workout-plan/delete', [WorkoutPlanController::cla
 $router->get('/portal/meal-plan-requests', [MealPlanRequestController::class, 'index'], 'manage_action_plans');
 $router->get('/portal/meal-plan-requests/plan', [MealPlanRequestController::class, 'showMealPlanScreen'], 'manage_action_plans');
 $router->post('/portal/meal-plan-requests/save', [MealPlanRequestController::class, 'saveMealPlan'], 'manage_action_plans');
+$router->post('/portal/meal-plan-requests/delete', [MealPlanRequestController::class, 'deleteMealPlan'], 'manage_action_plans');
 
 // Plans across all clients, and how well members stick to them
 $router->get('/portal/action-plans', [ActionPlanController::class, 'showAssignedPlansScreen'], 'manage_action_plans');

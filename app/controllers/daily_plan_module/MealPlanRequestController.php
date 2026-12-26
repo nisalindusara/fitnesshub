@@ -4,6 +4,7 @@
  * Instructor: meal plan requests from members, and the screen to build the plan.
  *   /portal/meal-plan-requests                 requests sent to this instructor
  *   /portal/meal-plan-requests/plan?request=1  build / edit the meal plan for one request
+ *   POST /portal/meal-plan-requests/delete     delete the plan this instructor wrote
  */
 class MealPlanRequestController extends Controller
 {
@@ -18,7 +19,7 @@ class MealPlanRequestController extends Controller
             'pageTitle' => 'Meal Plan Requests',
             'subtitle'  => 'Members who asked you for a meal plan. Open one to build their plan.',
             'isSample'  => false,
-            'flash'     => isset($_GET['error']) ? ['type' => 'error', 'message' => (string) $_GET['error']] : null,
+            'flash'     => $this->listFlash(),
             'stats'     => [
                 ['label' => 'Waiting for a plan', 'value' => $pending, 'alert' => $pending > 0],
                 ['label' => 'Completed', 'value' => count($requests) - $pending],
@@ -30,9 +31,11 @@ class MealPlanRequestController extends Controller
                     $r['goal'],
                     $r['notes'] ?: '—',
                     date('M j, g:i A', strtotime($r['requested_at'])),
-                    $r['status'] === 'pending'
-                        ? ['tag' => 'Pending', 'tone' => 'warning']
-                        : ['tag' => 'Plan sent', 'tone' => 'success'],
+                    match (true) {
+                        $r['status'] === 'pending' => ['tag' => 'Pending', 'tone' => 'warning'],
+                        (int) $r['has_plan'] === 1 => ['tag' => 'Plan sent', 'tone' => 'success'],
+                        default                    => ['tag' => 'Plan deleted', 'tone' => 'neutral'],
+                    },
                 ], $requests),
                 'links' => array_map(fn($r) => '/portal/meal-plan-requests/plan?request=' . (int) $r['id'], $requests),
                 'empty' => 'No meal plan requests yet.',
@@ -82,6 +85,30 @@ class MealPlanRequestController extends Controller
         }
 
         $this->redirect($back . '&saved=1');
+    }
+
+    public function deleteMealPlan(): void
+    {
+        $requestId = (int) ($_POST['request_id'] ?? 0);
+
+        try {
+            $name = (new MealPlanRequestService())->deletePlan((int) $_SESSION['user_id'], $requestId);
+        } catch (InvalidArgumentException $e) {
+            $this->redirect('/portal/meal-plan-requests/plan?request=' . $requestId . '&error=' . urlencode($e->getMessage()));
+        }
+
+        $this->redirect(self::LIST_URL . '?deleted=' . urlencode($name));
+    }
+
+    private function listFlash(): ?array
+    {
+        if (isset($_GET['error'])) {
+            return ['type' => 'error', 'message' => (string) $_GET['error']];
+        }
+        if (isset($_GET['deleted'])) {
+            return ['type' => 'success', 'message' => 'Meal plan for ' . $_GET['deleted'] . ' deleted. They no longer see it under Meal plan.'];
+        }
+        return null;
     }
 
     /** Puts the submitted options back into the [day][meal] grid, keeping its shape. */

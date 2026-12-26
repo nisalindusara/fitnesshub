@@ -97,8 +97,13 @@ $date = fn(?string $ts) => $ts ? date('M j, Y', strtotime($ts)) : '';
                         <?php endif; ?>
                     </dl>
                     <div class="mr-request__foot">
-                        <p class="mr-status mr-status--done">Plan ready<?= $r['completed_at'] ? ' since ' . $date($r['completed_at']) : '' ?></p>
-                        <a class="mr-btn" href="/member/membership/meal-plan">View meal plan</a>
+                        <?php if ((int) $r['has_plan'] === 1): ?>
+                            <p class="mr-status mr-status--done">Plan ready<?= $r['completed_at'] ? ' since ' . $date($r['completed_at']) : '' ?></p>
+                            <a class="mr-btn" href="/member/membership/meal-plan">View meal plan</a>
+                        <?php else: ?>
+                            <p class="mr-status mr-status--removed">Plan removed by <?= htmlspecialchars($r['first_name']) ?></p>
+                            <a class="mr-btn" href="/member/membership/meal-plan/requests/new">Ask again</a>
+                        <?php endif; ?>
                     </div>
                 </article>
             <?php endforeach; ?>
