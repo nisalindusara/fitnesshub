@@ -392,7 +392,7 @@ class Report extends Model
             || ($errors !== false && ($errors['warning_count'] > 0 || $errors['error_count'] > 0))
             || $parsed->format('Y-m-d') !== $date
         ) {
-            throw new InvalidArgumentException('Report dates must use the YYYY-MM-DD format.');
+            throw new InvalidArgumentException('Date is invalid!');
         }
     }
 }

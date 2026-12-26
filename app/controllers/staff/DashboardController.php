@@ -76,31 +76,40 @@ class DashboardController extends Controller
 
                 $today = date('Y-m-d');
 
-                $data = [
-                    'fromDate' => $fromDate,
-                    'toDate' => $toDate,
-                    'overview' => $reportingService->getReportsOverviewData(
-                        $fromDate,
-                        $toDate,
-                        $today
-                    ),
-                    'atRiskMembers' => $reportingService->getAtRiskMembers($today),
-                    'attendanceHeatmap' => $reportingService->getAttendanceHeatmap(
-                        $fromDate,
-                        $toDate
-                    ),
-                    'instructors' => $reportingService->getInstructorPerformance(
-                        $fromDate,
-                        $toDate
-                    ),
-                ];
+            $data = [
+            'fromDate' => $fromDate,
+            'toDate'   => $toDate,
+        ];
+
+        $data['overview'] = $reportingService->getReportsOverviewData(
+            $fromDate,
+            $toDate,
+            $today
+        );
+
+        $data['atRiskMembers'] = $reportingService->getAtRiskMembers($today);
+
+        $data['attendanceHeatmap'] = $reportingService->getAttendanceHeatmap(
+            $fromDate,
+            $toDate
+        );
+
+        $data['instructors'] = $reportingService->getInstructorPerformance(
+            $fromDate,
+            $toDate
+        );    
             } else {
                 $data = $reportingService->{$activeSection['dataMethod']}();
             }
         } catch (InvalidArgumentException $e) {
+            if ($activeKey === 'manager-summary') {
+                http_response_code(400);
+            }
+
             $reportError = $e->getMessage();
         } catch (PDOException $e) {
             error_log('Manager report query failed: ' . $e->getMessage());
+            http_response_code(500);
             $reportError = 'The manager report could not be loaded. Please try again.';
         }
 
