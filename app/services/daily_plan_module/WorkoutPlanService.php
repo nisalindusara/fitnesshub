@@ -101,35 +101,8 @@ class WorkoutPlanService
      */
     public function addLibraryExercise(string $name, string $muscleGroup, string $equipment): array
     {
-        $name = trim(preg_replace('/\s+/', ' ', $name));
-
-        if ($name === '') {
-            throw new InvalidArgumentException('Give the exercise a name.');
-        }
-        if (mb_strlen($name) > 100) {
-            throw new InvalidArgumentException('Exercise name must be 100 characters or fewer.');
-        }
-        if (!in_array($muscleGroup, self::MUSCLE_GROUPS, true)) {
-            throw new InvalidArgumentException('Pick a muscle group.');
-        }
-        if (!in_array($equipment, self::EQUIPMENT, true)) {
-            throw new InvalidArgumentException('Pick the equipment.');
-        }
-
-        $existing = $this->exercises->findByName($name);
-        if ($existing && (int) $existing['is_active'] === 1) {
-            throw new InvalidArgumentException("{$existing['name']} is already in the library.");
-        }
-
-        if ($existing) {
-            $this->exercises->reactivate((int) $existing['id'], $muscleGroup, $equipment);
-            $id = (int) $existing['id'];
-            $name = $existing['name'];
-        } else {
-            $id = $this->exercises->create($name, $muscleGroup, $equipment);
-        }
-
-        return ['id' => $id, 'name' => $name, 'muscle_group' => $muscleGroup, 'equipment' => $equipment];
+        // The library's rules live in ExerciseLibraryService (also used by the Exercise Library page)
+        return (new ExerciseLibraryService($this->exercises))->addFromEditor($name, $muscleGroup, $equipment);
     }
 
     /** Days of the plan before the one being edited, for "Copy last week". */

@@ -247,6 +247,14 @@ if ($hasDraft) {
                         </svg>
                     </a>
                 </div>
+                <?php if (!empty($client['flag_title'])): ?>
+                    <div class="wp-flag">
+                        <p class="wp-flag__title">Flag: <?= htmlspecialchars($client['flag_title']) ?></p>
+                        <?php if (!empty($client['flag_note'])): ?>
+                            <p class="wp-flag__note"><?= htmlspecialchars($client['flag_note']) ?></p>
+                        <?php endif; ?>
+                    </div>
+                <?php endif; ?>
                 <div class="wp-adherence">
                     <div class="wp-adherence__row">
                         <span>Adherence, last 30 days</span>
@@ -365,6 +373,7 @@ if ($hasDraft) {
                     <?php endforeach; ?>
                     <p class="wp-lib-empty" id="wp-lib-empty" hidden>No exercises match.</p>
                 </div>
+                <a class="wp-lib-manage" href="/portal/exercises" target="_blank" rel="noopener">Edit or remove exercises in the Exercise Library</a>
             </section>
         </aside>
     </div>
