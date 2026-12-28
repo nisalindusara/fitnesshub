@@ -133,18 +133,21 @@ class WorkoutPlanService
         $days ??= $this->plans->getDaysWithExercises((int) $publishedPlan['id']);
 
         $yesterday = new DateTimeImmutable('yesterday');
+        $start = new DateTimeImmutable($publishedPlan['start_date']);
         $from = max(
-            new DateTimeImmutable($publishedPlan['start_date']),
+            $start,
             new DateTimeImmutable(substr((string) ($publishedPlan['published_at'] ?? $publishedPlan['created_at']), 0, 10)),
             $yesterday->modify('-' . (self::ADHERENCE_WINDOW_DAYS - 1) . ' days')
         );
+        // Stop at the plan's last day: days after a plan has ended weren't scheduled
+        $to = min($yesterday, $start->modify('+' . ((int) $publishedPlan['duration_weeks'] * 7 - 1) . ' days'));
 
-        if ($from > $yesterday) {
+        if ($from > $to) {
             return null;
         }
 
         $scheduled = 0;
-        for ($date = $from; $date <= $yesterday; $date = $date->modify('+1 day')) {
+        for ($date = $from; $date <= $to; $date = $date->modify('+1 day')) {
             $scheduled += count($days[(int) $date->format('N')]['exercises']);
         }
 
@@ -156,7 +159,7 @@ class WorkoutPlanService
             $memberId,
             (int) $publishedPlan['id'],
             $from->format('Y-m-d'),
-            $yesterday->format('Y-m-d')
+            $to->format('Y-m-d')
         );
 
         return min(100, (int) round($done / $scheduled * 100));

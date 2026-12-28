@@ -1,8 +1,8 @@
 <?php
 
 /**
- * Workout plans across all clients (real data), and how well members stick to
- * them (Adherence: still sample data).
+ * Workout plans across all clients (Assigned Plans), and how well members stick
+ * to their workout and meal plans (Adherence). Both read real data.
  */
 class ActionPlanController extends Controller
 {
@@ -62,33 +62,52 @@ class ActionPlanController extends Controller
 
     public function showAdherenceScreen(): void
     {
-        $members = [
-            ['user example', 'Hypertrophy Block A', '92%', '88%'],
-            ['user2 example', 'Group Strength Basics', '75%', '60%'],
-            ['Kasun Perera', 'Fat Loss Phase 1', '48%', '35%'],
-            ['Nimali Fernando', 'Marathon Prep', '81%', '70%'],
-            ['Ruwan Bandara', 'Strength Foundations', '22%', '10%'],
-        ];
+        // Instructors see members with a plan from them; managers see everyone with a plan
+        $isInstructor = Gate::allows('view_own_clients');
+        $data = (new PlanOverviewService())->adherence((int) $_SESSION['user_id'], $isInstructor);
+        $summary = $data['summary'];
+
+        // Colour carries the meaning: on track, slipping, needs attention
+        $score = function (?int $percent): array|string {
+            if ($percent === null) {
+                return ['text' => '—', 'sub' => 'Nothing to measure yet'];
+            }
+            $tone = $percent >= PlanOverviewService::GOOD ? 'success' : ($percent >= PlanOverviewService::LOW ? 'warning' : 'danger');
+            return ['tag' => $percent . '%', 'tone' => $tone];
+        };
+        $average = fn(?int $v) => $v === null ? '—' : $v . '%';
+        $basedOn = fn(int $n) => $n === 0 ? 'No one to measure yet' : 'Based on ' . $n . ' member' . ($n === 1 ? '' : 's');
+        $lastActive = fn(?string $d) => $d ? date('M j', strtotime($d)) : 'Never';
 
         $this->render('staff/preview-screen', 'staff-layout', [
             'pageTitle' => 'Adherence Tracking',
-            'subtitle'  => 'How much of their workouts and meals members completed in the last 30 days.',
+            'subtitle'  => 'How much of their planned workouts and meals members ticked off in the last '
+                . PlanOverviewService::WINDOW_DAYS . ' days. Lowest first.',
+            'isSample'  => false,
             'actions'   => [
                 ['label' => 'Assigned plans', 'href' => '/portal/action-plans', 'permission' => 'manage_action_plans'],
             ],
             'stats' => [
-                ['label' => 'Average workout adherence', 'value' => '68%', 'meta' => '+5% vs last month'],
-                ['label' => 'Average meal adherence', 'value' => '59%', 'meta' => '−2% vs last month'],
-                ['label' => 'Below 60%', 'value' => 2, 'meta' => 'Need a plan review', 'alert' => true],
+                ['label' => 'Average workout adherence', 'value' => $average($summary['workouts']),
+                 'meta' => $basedOn($summary['workouts_measured'])],
+                ['label' => 'Average meal adherence', 'value' => $average($summary['meals']),
+                 'meta' => $basedOn($summary['meals_measured'])],
+                ['label' => 'Below ' . PlanOverviewService::LOW . '%', 'value' => $summary['low'],
+                 'meta' => $summary['low'] > 0 ? 'Check in or adjust their plan' : 'Everyone is on track',
+                 'alert' => $summary['low'] > 0],
             ],
             'table' => [
-                'columns' => ['Member', 'Plan', 'Workouts', 'Meals'],
+                'columns' => ['Member', 'Workout plan', 'Workouts', 'Meals', 'Last active'],
                 'rows'    => array_map(fn($m) => [
-                    ['text' => $m[0]],
-                    $m[1],
-                    $m[2],
-                    $m[3],
-                ], $members),
+                    ['text' => $m['first_name'] . ' ' . $m['last_name'], 'sub' => $m['email']],
+                    $m['plan_name'] ?? 'No published plan',
+                    $score($m['workouts']),
+                    $score($m['meals']),
+                    $lastActive($m['last_active']),
+                ], $data['members']),
+                // The plan editor only opens for the instructor's current clients
+                'links' => array_map(fn($m) => (int) $m['is_client'] === 1 ? '/portal/clients/workout-plan?member=' . (int) $m['id'] : null, $data['members']),
+                'empty' => 'No member has a published workout plan or a meal plan yet.',
             ],
         ]);
     }

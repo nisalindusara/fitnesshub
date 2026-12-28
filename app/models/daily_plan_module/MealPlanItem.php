@@ -113,4 +113,25 @@ class MealPlanItem extends Model
 
         return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
     }
+
+    /** How many meals (breakfast, lunch, ...) the plan has on each day, keyed by day of week 1-7. */
+    public function mealSlotsPerDay(int $memberId): array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT day_of_week, COUNT(DISTINCT meal_type) FROM meal_plan_items
+             WHERE member_id = :member_id GROUP BY day_of_week"
+        );
+        $stmt->execute([':member_id' => $memberId]);
+
+        return array_map('intval', $stmt->fetchAll(PDO::FETCH_KEY_PAIR));
+    }
+
+    /** Date the member's current meal plan was saved (saving replaces every item), or null without a plan. */
+    public function savedOn(int $memberId): ?string
+    {
+        $stmt = $this->db->prepare("SELECT DATE(MIN(created_at)) FROM meal_plan_items WHERE member_id = :member_id");
+        $stmt->execute([':member_id' => $memberId]);
+
+        return $stmt->fetchColumn() ?: null;
+    }
 }
