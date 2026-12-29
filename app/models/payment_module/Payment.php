@@ -77,13 +77,60 @@ class Payment extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function countAllPayments(): int
+    public function getFilterOptions(): array
     {
-        return (int) $this->db->query("SELECT COUNT(*) FROM payments")->fetchColumn();
+        return [
+            'methods'   => $this->db->query("SELECT DISTINCT method FROM payments")->fetchAll(PDO::FETCH_COLUMN),
+            'statuses'  => $this->db->query("SELECT DISTINCT verification_status FROM payments")->fetchAll(PDO::FETCH_COLUMN),
+            'recorders' => $this->db->query("
+                SELECT DISTINCT u.id, CONCAT(u.first_name, ' ', u.last_name) AS name
+                FROM payments p
+                JOIN users u ON p.recorded_by = u.id
+                ORDER BY name
+            ")->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+    private function buildPaymentListFilters(array $filters): array
+    {
+        $rules = [
+            'method'      => "p.method = :method",
+            'status'      => "p.verification_status = :status",
+            'recorded_by' => "p.recorded_by = :recorded_by",
+            'from'        => "p.created_at >= :from",
+            'to'          => "p.created_at < DATE_ADD(:to, INTERVAL 1 DAY)",
+            'search'      => "CONCAT(c.first_name, ' ', c.last_name) LIKE :search",
+        ];
+
+        $where = [];
+        $params = [];
+        foreach ($rules as $key => $condition) {
+            if (($filters[$key] ?? '') !== '') {
+                $where[] = $condition;
+                $params[":$key"] = $key === 'search' ? "%{$filters[$key]}%" : $filters[$key];
+            }
+        }
+
+        return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params];
     }
 
-    public function getAllPayments(int $limit, int $offset): array
+    public function countAllPayments(array $filters): int
     {
+        [$where, $params] = $this->buildPaymentListFilters($filters);
+
+        $stmt = $this->db->prepare("
+        SELECT COUNT(*) FROM payments p
+        LEFT JOIN users c ON p.payer_id = c.id
+        $where
+    ");
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getAllPayments(array $filters, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->buildPaymentListFilters($filters);
+
         $query = "
                 SELECT 
                     p.id,
@@ -103,11 +150,15 @@ class Payment extends Model
                 FROM payments p
                 LEFT JOIN users u ON p.recorded_by = u.id
                 LEFT JOIN users c ON p.payer_id = c.id
-                ORDER BY p.created_at DESC
+                $where
+                ORDER BY p.created_at DESC, p.id DESC
                 LIMIT :limit OFFSET :offset
         ";
 
         $stmt = $this->db->prepare($query);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue($name, $value);
+        }
         $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
         $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();

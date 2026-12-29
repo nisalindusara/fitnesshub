@@ -1,3 +1,16 @@
+<?php
+
+/**
+ * @var array $payments
+ * @var array $filters
+ * @var array $options
+ * @var int $rows
+ * @var int $total
+ * @var int $page
+ * @var int $totalPages
+ */
+?>
+
 <?php $pageStyles = ['staff/payment_module/payment-list']; ?>
 
 <div id="staff-payments-container">
@@ -8,17 +21,36 @@
 
     <div class="content-body">
 
-        <div class="toolbar">
-            <div class="toolbar-actions">
-                <button id="payments-record-btn" onclick="window.location.href='/portal/payments/record'">+ Record Payment</button>
-                <button id="payments-filter-btn">&#9707; Filter</button>
-                <button id="payments-sort-btn">&#8645; Sort</button>
-            </div>
-            <div class="search-box">
-                <span>&#128269;</span>
-                <input type="text" placeholder="Search payments...">
-            </div>
-        </div>
+        <form method="get" id="payments-filter">
+            <input type="search" name="search" placeholder="Customer name" value="<?= htmlspecialchars($filters['search']) ?>">
+
+            <select name="method">
+                <option value="">All methods</option>
+                <?php foreach ($options['methods'] as $method): ?>
+                    <option value="<?= htmlspecialchars($method) ?>" <?= $filters['method'] === $method ? 'selected' : '' ?>><?= htmlspecialchars(ucwords(str_replace('_', ' ', $method))) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <select name="status">
+                <option value="">All statuses</option>
+                <?php foreach ($options['statuses'] as $status): ?>
+                    <option value="<?= htmlspecialchars($status) ?>" <?= $filters['status'] === $status ? 'selected' : '' ?>><?= htmlspecialchars(ucwords(str_replace('_', ' ', $status))) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <select name="recorded_by">
+                <option value="">Recorded by anyone</option>
+                <?php foreach ($options['recorders'] as $user): ?>
+                    <option value="<?= htmlspecialchars($user['id']) ?>" <?= $filters['recorded_by'] === (string) $user['id'] ? 'selected' : '' ?>><?= htmlspecialchars($user['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <label>From <input type="date" name="from" value="<?= htmlspecialchars($filters['from']) ?>"></label>
+            <label>To <input type="date" name="to" value="<?= htmlspecialchars($filters['to']) ?>"></label>
+
+            <button type="submit">Apply</button>
+            <a href="?">Clear</a>
+        </form>
 
         <div class="card">
             <!-- translates the status stored in the database into the CSS class that colours the badge -->
