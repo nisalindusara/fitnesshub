@@ -77,18 +77,39 @@ class Payment extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * Every payment regardless of status — for admin/audit views only.
-     * Not for revenue totals; use getVerifiedPayments() for that.
-     */
-    public function getAllPayments(): array
+    public function countAllPayments(): int
     {
-        $query = "SELECT p.*, CONCAT(u.first_name, ' ', u.last_name) AS recorded_by_name
-                  FROM payments p
-                  JOIN users u ON p.recorded_by = u.id
-                  ORDER BY p.created_at DESC";
+        return (int) $this->db->query("SELECT COUNT(*) FROM payments")->fetchColumn();
+    }
+
+    public function getAllPayments(int $limit, int $offset): array
+    {
+        $query = "
+                SELECT 
+                    p.id,
+                    p.amount,
+                    p.method,
+                    p.verification_status,
+                    p.payer_id,
+                    p.recorded_by,
+                    p.gateway,
+                    p.gateway_reference,
+                    p.verified_by,
+                    p.verified_at,
+                    p.notes,
+                    p.created_at, 
+                    CONCAT(u.first_name, ' ', u.last_name) AS recorded_by_name,
+                    CONCAT(c.first_name, ' ', c.last_name) AS customer_name
+                FROM payments p
+                LEFT JOIN users u ON p.recorded_by = u.id
+                LEFT JOIN users c ON p.payer_id = c.id
+                ORDER BY p.created_at DESC
+                LIMIT :limit OFFSET :offset
+        ";
 
         $stmt = $this->db->prepare($query);
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
