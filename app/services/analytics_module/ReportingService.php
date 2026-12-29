@@ -172,6 +172,11 @@ class ReportingService
         ];
     }
 
+    public function getMemberOptions(): array
+    {
+        return $this->report()->getMemberOptions();
+    }
+
     /** Dashboard section methods are retained for DashboardController. */
     public function getDailyOverview(): array
     {
