@@ -24,13 +24,18 @@ class AnalyticsController extends Controller
 
         $overview = null;
         $reportError = null;
+        $memberOptions = [];
 
         try {
-            $overview = (new ReportingService())->getReportsOverviewData(
+            $reportingService = new ReportingService();
+
+            $overview = $reportingService->getReportsOverviewData(
                 $fromDate,
                 $toDate,
                 $toDate
             );
+
+            $memberOptions = $reportingService->getMemberOptions();
         } catch (InvalidArgumentException $e) {
             http_response_code(400);
             $reportError = $e->getMessage();
@@ -50,6 +55,7 @@ class AnalyticsController extends Controller
             'toDate'      => $toDate,
             'overview'    => $overview,
             'reportError' => $reportError,
+            'memberOptions' => $memberOptions,
         ]);
     }
 

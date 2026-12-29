@@ -356,6 +356,23 @@ class Report extends Model
         ]);
     }
 
+    public function getMemberOptions(): array
+    {
+        $query = "SELECT
+                    u.id AS member_id,
+                    u.first_name,
+                    u.last_name,
+                    u.email,
+                    mp.member_code
+                FROM users u
+                LEFT JOIN member_profiles mp ON mp.user_id = u.id
+                WHERE u.role_id IS NULL
+                    AND u.status = 'active'
+                ORDER BY u.last_name, u.first_name, u.id";
+
+        return $this->fetchAll($query, []);
+    }
+
     private function fetchOne(string $query, array $params): array
     {
         $stmt = $this->db->prepare($query);
