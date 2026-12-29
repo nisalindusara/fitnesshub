@@ -10,6 +10,7 @@ $revenue = $overview['revenue'] ?? [];
 $memberships = $overview['memberships'] ?? [];
 $attendance = $overview['attendance'] ?? [];
 $classOccupancy = $overview['classOccupancy'] ?? [];
+$memberOptions = $memberOptions ?? [];
 
 $money = static fn($amount): string =>
     'LKR ' . number_format((float) ($amount ?? 0), 2);
@@ -113,8 +114,52 @@ $escape = static fn($value): string =>
 
         <section class="reports-links" aria-labelledby="reports-links-title">
             <h2 id="reports-links-title">Detailed reports</h2>
-            <a href="/portal/reports/at-risk">View flagged members</a>
-            <a href="/portal/reports/member-performance">Member performance</a>
+
+            <h2><a href="/portal/reports/at-risk">View flagged members</a></h2>
+
+            <form
+                class="reports-member-select"
+                method="get"
+                action="/portal/reports/member-performance"
+            >
+                <h2 id="performance-member-id">Member performance</h2>
+
+                <select
+                    id="performance-member-id"
+                    name="id"
+                    required
+                    <?= empty($memberOptions) ? 'disabled' : '' ?>
+                >
+                    <option value="">Select a member</option>
+
+                    <?php foreach ($memberOptions as $memberOption): ?>
+                        <?php
+                        $memberName = trim(
+                            $memberOption['first_name'] . ' ' .
+                            $memberOption['last_name']
+                        );
+                        ?>
+                        <option value="<?= (int) $memberOption['member_id'] ?>">
+                            <?= $escape($memberName) ?>
+                            <?php if (!empty($memberOption['member_code'])): ?>
+                                · <?= $escape($memberOption['member_code']) ?>
+                            <?php endif; ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+
+                <button
+                    class="reports-filter__submit"
+                    type="submit"
+                    <?= empty($memberOptions) ? 'disabled' : '' ?>
+                >
+                    Open performance
+                </button>
+            </form>
+
+            <?php if (empty($memberOptions)): ?>
+                <p>No active member accounts are available.</p>
+            <?php endif; ?>
         </section>
     <?php endif; ?>
 </div>
