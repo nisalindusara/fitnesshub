@@ -55,105 +55,34 @@ class OrderController extends Controller
     public function showCreateOrdeForCustomerScreen(): void
     {
         $shippingModel = new ShippingMethod();
-        $data['shippingMethods'] = $shippingModel->getAllActive();
+        $data['shippingMethods'] = $shippingModel->getAllActiveShippingMethods();
+        $data['csrf'] = $_SESSION['order_csrf'] ??= bin2hex(random_bytes(32));
         $this->render('ecommerce_module/add-order', 'staff-layout', $data);
     }
 
-    public function createOrderForCustomer(): void
+    public function createOrderForCustomerByStaff(): void
     {
-        if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
+        header('Content-Type: application/json');
+
+        // CSRF check
+        $token = $_POST['csrf'] ?? null;
+        if (!is_string($token) || !hash_equals($_SESSION['order_csrf'] ?? '', $token) || $token === '') {
+            http_response_code(403);
+            echo json_encode(['error' => 'This form has expired. Reload the page and try again.']);
             return;
         }
 
         try {
-            $customer = OrderService::resolveOrderCustomer($_POST);
-        } catch (InvalidArgumentException $e) {
-            $this->redirect('/portal/orders/create?error=' . urlencode($e->getMessage()));
-            return;
+            $orderId = OrderService::validateAndCreateOrder();
+            echo json_encode(['redirect' => '/portal/orders/view?id=' . $orderId . '&success=1']);
+        } catch (PDOException $e) {
+            error_log($e->getMessage());
+            http_response_code(500);
+            echo json_encode(['error' => 'The order could not be saved. Please try again.']);
+        } catch (InvalidArgumentException | RuntimeException $e) {
+            http_response_code(422);
+            echo json_encode(['error' => $e->getMessage()]);
         }
-
-        $shippingMethodModel = new ShippingMethod();
-        $shippingMethodId = (int) ($_POST['shipping_method_id'] ?? 0);
-        $shippingMethodRow = $shippingMethodModel->findActiveById($shippingMethodId);
-
-        if ($shippingMethodRow === false) {
-            $this->redirect('/portal/orders/create?error=invalid_shipping_method');
-            return;
-        }
-
-        $address = $shippingMethodRow['requires_address'] ? trim($_POST['delivery_address'] ?? '') : '';
-
-        if ($shippingMethodRow['requires_address'] && ($address === '' || mb_strlen($address) > 150)) {
-            $this->redirect('/portal/orders/create?error=missing_shipping_details');
-            return;
-        }
-
-        $items = json_decode($_POST['items_json'] ?? '[]', true);
-
-        if (!is_array($items) || empty($items)) {
-            $this->redirect('/portal/orders/create?error=empty_cart');
-            return;
-        }
-
-        $variantModel = new ProductVariant();
-        $subtotal = 0.00;
-
-        foreach ($items as $item) {
-            $variant = $variantModel->findById((int) $item['variant_id']);
-            if ($variant === false) {
-                $this->redirect('/portal/orders/create?error=invalid_product');
-                return;
-            }
-            $subtotal += $variant['price'] * (int) $item['quantity'];
-        }
-
-        $shippingCost = (float) $shippingMethodRow['base_cost'];
-        $totalAmount = $subtotal + $shippingCost;
-
-        $orderData = [
-            'member_id'          => $customer['member_id'],
-            'guest_name'         => $customer['guest_name'],
-            'guest_phone'        => $customer['guest_phone'],
-            'placed_by'          => $_SESSION['user_id'],
-            'shipping_method_id' => $shippingMethodRow['id'],
-            'shipping_cost'      => $shippingCost,
-            'delivery_address_line1' => $address ?: null,
-            'subtotal'           => $subtotal,
-            'discount_amount'    => 0.00,
-            'tax_amount'         => 0.00,
-            'total_amount'       => $totalAmount,
-            'notes'              => trim($_POST['notes'] ?? '') ?: null,
-        ];
-
-        $orderModel = new Order();
-        $orderId = $orderModel->create($orderData, $items);
-
-        if ($orderId === false) {
-            $this->redirect('/portal/orders/create?error=stock_or_creation_failed');
-            return;
-        }
-
-        $paymentMethod = $_POST['payment_method'] ?? 'cash';
-        $staffConfirmed = !empty($_POST['payment_confirmed']);
-        $verificationStatus = PaymentVerificationService::determineStatus($paymentMethod, $staffConfirmed);
-
-        $paymentModel = new Payment();
-        $paymentModel->recordForOrder([
-            'amount'              => $totalAmount,
-            'method'              => $paymentMethod,
-            'verification_status' => $verificationStatus,
-            'recorded_by'         => $_SESSION['user_id'],
-        ], $orderId);
-
-        $requestedStatus = $_POST['status'] ?? 'pending';
-        if ($requestedStatus !== 'pending') {
-            $statusService = new OrderStatusService();
-            if ($statusService->canTransitionTo($orderId, $requestedStatus)) {
-                $orderModel->updateStatus($orderId, $requestedStatus);
-            }
-        }
-
-        $this->redirect('/portal/orders/view?id=' . $orderId . '&success=1');
     }
 
     public function advanceOrderToNextManualStatus(): void

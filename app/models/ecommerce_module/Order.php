@@ -82,9 +82,9 @@ class Order extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    public function create(array $orderData, array $items): int|false
+    public function createOrder(array $orderData, array $items, array $paymentData): int
     {
-        $variantModel = new ProductVariant();
+        $productVariantModel = new ProductVariant();
 
         try {
             $this->db->beginTransaction();
@@ -96,7 +96,7 @@ class Order extends Model
                 VALUES
                 (:order_number, :member_id, :guest_name, :guest_phone, :placed_by,
                  :shipping_method_id, :shipping_cost, :subtotal, :discount_amount,
-                 :tax_amount, :total_amount, :notes, :delivery_address_line1, 'pending')";
+                 :tax_amount, :total_amount, :notes, :delivery_address_line1, :status)";
 
             $stmt = $this->db->prepare($insertOrder);
             $stmt->execute([
@@ -113,6 +113,7 @@ class Order extends Model
                 ':total_amount'        => $orderData['total_amount'],
                 ':notes'               => $orderData['notes'] ?? null,
                 ':delivery_address_line1' => $orderData['delivery_address_line1'] ?? null,
+                ':status'              => $orderData['status'],
             ]);
 
             $orderId = (int) $this->db->lastInsertId();
@@ -127,13 +128,13 @@ class Order extends Model
             $itemStmt = $this->db->prepare($insertItem);
 
             foreach ($items as $item) {
-                $variant = $variantModel->findById($item['variant_id']);
+                $variant = $productVariantModel->findProductVariantById((int) $item['variant_id']);
 
                 if ($variant === false) {
                     throw new RuntimeException("Variant {$item['variant_id']} not found or inactive.");
                 }
 
-                $decremented = $variantModel->decrementStock($item['variant_id'], $item['quantity']);
+                $decremented = $productVariantModel->decrementStock((int) $item['variant_id'], (int) $item['quantity']);
 
                 if (!$decremented) {
                     throw new RuntimeException("Insufficient stock for variant {$item['variant_id']}.");
@@ -152,24 +153,14 @@ class Order extends Model
                 ]);
             }
 
+            (new Payment())->recordPaymentForOrder($paymentData, $orderId);
+
             $this->db->commit();
             return $orderId;
         } catch (Throwable $e) {
             $this->db->rollBack();
-            return false;
+            throw $e;
         }
-    }
-
-    /**
-     * Sets an order's status at creation time only (for example an in-store order
-     * that is created already 'completed'). It does NOT write order_status_history
-     * and does NOT enforce the status flow. For every later change use
-     * OrderStatusService::advance(), confirmPayment() or cancel().
-     */
-    public function updateStatus(int $orderId, string $status): bool
-    {
-        $stmt = $this->db->prepare("UPDATE orders SET status = :status WHERE id = :id");
-        return $stmt->execute([':status' => $status, ':id' => $orderId]);
     }
 
     /**

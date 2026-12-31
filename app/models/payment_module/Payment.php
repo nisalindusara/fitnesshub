@@ -3,43 +3,34 @@
 class Payment extends Model
 {
     /**
-     * Records a payment for an order. Wrapped in a transaction since this
-     * writes to two tables (payments header + order_payments link) that
-     * must both succeed together — a payment row with no extension-table
-     * link would be an orphaned, meaningless record.
+     * Records a payment in payments and links it in order_payments.
+     * Opens no transaction: call it inside one (Order::createOrder does), so
+     * that neither row is left without the other. Errors are thrown.
      *
      * $paymentData must include: amount, method, recorded_by, verification_status, notes (optional)
      */
-    public function recordForOrder(array $paymentData, int $orderId): int|false
+    public function recordPaymentForOrder(array $paymentData, int $orderId): int
     {
-        try {
-            $this->db->beginTransaction();
+        $insertPayment = "INSERT INTO payments (amount, method, verification_status, recorded_by, notes)
+                           VALUES (:amount, :method, :verification_status, :recorded_by, :notes)";
+        $stmt = $this->db->prepare($insertPayment);
+        $stmt->execute([
+            ':amount'              => $paymentData['amount'],
+            ':method'              => $paymentData['method'],
+            ':verification_status' => $paymentData['verification_status'],
+            ':recorded_by'         => $paymentData['recorded_by'],
+            ':notes'               => $paymentData['notes'] ?? null,
+        ]);
 
-            $insertPayment = "INSERT INTO payments (amount, method, verification_status, recorded_by, notes)
-                               VALUES (:amount, :method, :verification_status, :recorded_by, :notes)";
-            $stmt = $this->db->prepare($insertPayment);
-            $stmt->execute([
-                ':amount'              => $paymentData['amount'],
-                ':method'              => $paymentData['method'],
-                ':verification_status' => $paymentData['verification_status'],
-                ':recorded_by'         => $paymentData['recorded_by'],
-                ':notes'               => $paymentData['notes'] ?? null,
-            ]);
+        $paymentId = (int) $this->db->lastInsertId();
 
-            $paymentId = (int) $this->db->lastInsertId();
+        $insertLink = "INSERT INTO order_payments (payment_id, order_id) VALUES (:payment_id, :order_id)";
+        $this->db->prepare($insertLink)->execute([
+            ':payment_id' => $paymentId,
+            ':order_id'   => $orderId,
+        ]);
 
-            $insertLink = "INSERT INTO order_payments (payment_id, order_id) VALUES (:payment_id, :order_id)";
-            $this->db->prepare($insertLink)->execute([
-                ':payment_id' => $paymentId,
-                ':order_id'   => $orderId,
-            ]);
-
-            $this->db->commit();
-            return $paymentId;
-        } catch (Throwable $e) {
-            $this->db->rollBack();
-            return false;
-        }
+        return $paymentId;
     }
 
     public function recordForMembership(array $paymentData, int $orderId) {}
@@ -86,18 +77,90 @@ class Payment extends Model
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
 
-    /**
-     * Every payment regardless of status — for admin/audit views only.
-     * Not for revenue totals; use getVerifiedPayments() for that.
-     */
-    public function getAllPayments(): array
+    public function getFilterOptions(): array
     {
-        $query = "SELECT p.*, CONCAT(u.first_name, ' ', u.last_name) AS recorded_by_name
-                  FROM payments p
-                  JOIN users u ON p.recorded_by = u.id
-                  ORDER BY p.created_at DESC";
+        return [
+            'methods'   => $this->db->query("SELECT DISTINCT method FROM payments")->fetchAll(PDO::FETCH_COLUMN),
+            'statuses'  => $this->db->query("SELECT DISTINCT verification_status FROM payments")->fetchAll(PDO::FETCH_COLUMN),
+            'recorders' => $this->db->query("
+                SELECT DISTINCT u.id, CONCAT(u.first_name, ' ', u.last_name) AS name
+                FROM payments p
+                JOIN users u ON p.recorded_by = u.id
+                ORDER BY name
+            ")->fetchAll(PDO::FETCH_ASSOC),
+        ];
+    }
+    private function buildPaymentListFilters(array $filters): array
+    {
+        $rules = [
+            'method'      => "p.method = :method",
+            'status'      => "p.verification_status = :status",
+            'recorded_by' => "p.recorded_by = :recorded_by",
+            'from'        => "p.created_at >= :from",
+            'to'          => "p.created_at < DATE_ADD(:to, INTERVAL 1 DAY)",
+            'search'      => "CONCAT(c.first_name, ' ', c.last_name) LIKE :search",
+        ];
+
+        $where = [];
+        $params = [];
+        foreach ($rules as $key => $condition) {
+            if (($filters[$key] ?? '') !== '') {
+                $where[] = $condition;
+                $params[":$key"] = $key === 'search' ? "%{$filters[$key]}%" : $filters[$key];
+            }
+        }
+
+        return [$where ? 'WHERE ' . implode(' AND ', $where) : '', $params];
+    }
+
+    public function countAllPayments(array $filters): int
+    {
+        [$where, $params] = $this->buildPaymentListFilters($filters);
+
+        $stmt = $this->db->prepare("
+        SELECT COUNT(*) FROM payments p
+        LEFT JOIN users c ON p.payer_id = c.id
+        $where
+    ");
+        $stmt->execute($params);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function getAllPayments(array $filters, int $limit, int $offset): array
+    {
+        [$where, $params] = $this->buildPaymentListFilters($filters);
+
+        $query = "
+                SELECT 
+                    p.id,
+                    p.amount,
+                    p.method,
+                    p.verification_status,
+                    p.payer_id,
+                    p.recorded_by,
+                    p.gateway,
+                    p.gateway_reference,
+                    p.verified_by,
+                    p.verified_at,
+                    p.notes,
+                    p.created_at, 
+                    CONCAT(u.first_name, ' ', u.last_name) AS recorded_by_name,
+                    CONCAT(c.first_name, ' ', c.last_name) AS customer_name
+                FROM payments p
+                LEFT JOIN users u ON p.recorded_by = u.id
+                LEFT JOIN users c ON p.payer_id = c.id
+                $where
+                ORDER BY p.created_at DESC, p.id DESC
+                LIMIT :limit OFFSET :offset
+        ";
 
         $stmt = $this->db->prepare($query);
+        foreach ($params as $name => $value) {
+            $stmt->bindValue($name, $value);
+        }
+        $stmt->bindValue(':limit', $limit, PDO::PARAM_INT);
+        $stmt->bindValue(':offset', $offset, PDO::PARAM_INT);
         $stmt->execute();
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);

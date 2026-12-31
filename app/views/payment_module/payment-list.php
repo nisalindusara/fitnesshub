@@ -1,3 +1,16 @@
+<?php
+
+/**
+ * @var array $payments
+ * @var array $filters
+ * @var array $options
+ * @var int $rows
+ * @var int $total
+ * @var int $page
+ * @var int $totalPages
+ */
+?>
+
 <?php $pageStyles = ['staff/payment_module/payment-list']; ?>
 
 <div id="staff-payments-container">
@@ -8,19 +21,45 @@
 
     <div class="content-body">
 
-        <div class="toolbar">
-            <div class="toolbar-actions">
-                <button id="payments-record-btn" onclick="window.location.href='/portal/payments/record'">+ Record Payment</button>
-                <button id="payments-filter-btn">&#9707; Filter</button>
-                <button id="payments-sort-btn">&#8645; Sort</button>
-            </div>
-            <div class="search-box">
-                <span>&#128269;</span>
-                <input type="text" placeholder="Search payments...">
-            </div>
-        </div>
+        <form method="get" id="payments-filter">
+            <input type="search" name="search" placeholder="Customer name" value="<?= htmlspecialchars($filters['search']) ?>">
+
+            <select name="method">
+                <option value="">All methods</option>
+                <?php foreach ($options['methods'] as $method): ?>
+                    <option value="<?= htmlspecialchars($method) ?>" <?= $filters['method'] === $method ? 'selected' : '' ?>><?= htmlspecialchars(ucwords(str_replace('_', ' ', $method))) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <select name="status">
+                <option value="">All statuses</option>
+                <?php foreach ($options['statuses'] as $status): ?>
+                    <option value="<?= htmlspecialchars($status) ?>" <?= $filters['status'] === $status ? 'selected' : '' ?>><?= htmlspecialchars(ucwords(str_replace('_', ' ', $status))) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <select name="recorded_by">
+                <option value="">Recorded by anyone</option>
+                <?php foreach ($options['recorders'] as $user): ?>
+                    <option value="<?= htmlspecialchars($user['id']) ?>" <?= $filters['recorded_by'] === (string) $user['id'] ? 'selected' : '' ?>><?= htmlspecialchars($user['name']) ?></option>
+                <?php endforeach; ?>
+            </select>
+
+            <label>From <input type="date" name="from" value="<?= htmlspecialchars($filters['from']) ?>"></label>
+            <label>To <input type="date" name="to" value="<?= htmlspecialchars($filters['to']) ?>"></label>
+
+            <button type="submit">Apply</button>
+            <a href="?">Clear</a>
+        </form>
 
         <div class="card">
+            <!-- translates the status stored in the database into the CSS class that colours the badge -->
+            <?php
+            $statusClasses = [
+                'pending'  => 'status-payment-pending',
+                'verified' => 'status-completed',
+            ];
+            ?>
             <table class="data-table">
                 <thead>
                     <tr>
@@ -34,226 +73,63 @@
                     </tr>
                 </thead>
                 <tbody>
+                    <?php if (empty($payments)): ?>
+                        <tr>
+                            <td colspan="7">No payments found.</td>
+                        </tr>
+                    <?php endif; ?>
 
-                    <tr>
-                        <td>#PR9801</td>
-                        <td>&#128337; Just now</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=1" alt="">
-                                <span>Natali Craig</span>
-                            </div>
-                        </td>
-                        <td>Membership 1 Month</td>
-                        <td>$400</td>
-                        <td>Cash</td>
-                        <td><span class="status-badge status-payment-progress"><span class="status-dot"></span>In Progress</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#PR9802</td>
-                        <td>&#128337; A minute ago</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=2" alt="">
-                                <span>Kate Morrison</span>
-                            </div>
-                        </td>
-                        <td>Membership 3 Months</td>
-                        <td>$2,300</td>
-                        <td>Card</td>
-                        <td><span class="status-badge status-completed"><span class="status-dot"></span>Complete</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#PR9803</td>
-                        <td>&#128337; 1 hour ago</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=3" alt="">
-                                <span>Drew Cano</span>
-                            </div>
-                        </td>
-                        <td>Membership 3 Months</td>
-                        <td>$2,300</td>
-                        <td>Online</td>
-                        <td><span class="status-badge status-payment-pending"><span class="status-dot"></span>Pending</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#PR9804</td>
-                        <td>&#128337; Yesterday</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=4" alt="">
-                                <span>Drew Cano</span>
-                            </div>
-                        </td>
-                        <td>One Day Pass</td>
-                        <td>$4,000</td>
-                        <td>Bank Transfer</td>
-                        <td><span class="status-badge status-payment-pending"><span class="status-dot"></span>Pending</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#PR9805</td>
-                        <td>&#128337; A minute ago</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=5" alt="">
-                                <span>Drew Cano</span>
-                            </div>
-                        </td>
-                        <td>One Day Pass</td>
-                        <td>$3,000</td>
-                        <td>Bank Transfer</td>
-                        <td><span class="status-badge status-ready_for_pickup"><span class="status-dot"></span>Approved</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#PR9806</td>
-                        <td>&#128337; 1 hour ago</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=6" alt="">
-                                <span>Orlando Diggs</span>
-                            </div>
-                        </td>
-                        <td>Store</td>
-                        <td>$1,000</td>
-                        <td>Bank Transfer</td>
-                        <td><span class="status-badge status-payment-progress"><span class="status-dot"></span>In Progress</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#PR9807</td>
-                        <td>&#128337; Yesterday</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=7" alt="">
-                                <span>Orlando Diggs</span>
-                            </div>
-                        </td>
-                        <td>Store</td>
-                        <td>$1,000</td>
-                        <td>Bank Transfer</td>
-                        <td><span class="status-badge status-completed"><span class="status-dot"></span>Complete</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#CM9801</td>
-                        <td>Feb 2, 2023</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=8" alt="">
-                                <span>Natali Craig</span>
-                            </div>
-                        </td>
-                        <td>Store</td>
-                        <td>$1,000</td>
-                        <td>Online</td>
-                        <td><span class="status-badge status-completed"><span class="status-dot"></span>Complete</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#CM9802</td>
-                        <td>Feb 2, 2023</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=9" alt="">
-                                <span>Natali Craig</span>
-                            </div>
-                        </td>
-                        <td>Store</td>
-                        <td>$1,000</td>
-                        <td>Online</td>
-                        <td><span class="status-badge status-payment-pending"><span class="status-dot"></span>Pending</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#CM9803</td>
-                        <td>Feb 2, 2023</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=10" alt="">
-                                <span>Kate Morrison</span>
-                            </div>
-                        </td>
-                        <td>Membership Renewal 1 Year</td>
-                        <td>$2,000</td>
-                        <td>Online</td>
-                        <td><span class="status-badge status-ready_for_pickup"><span class="status-dot"></span>Approved</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#CM9804</td>
-                        <td>Feb 2, 2023</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=11" alt="">
-                                <span>Drew Cano</span>
-                            </div>
-                        </td>
-                        <td>Membership Renewal 3 Months</td>
-                        <td>$3,500</td>
-                        <td>Card</td>
-                        <td><span class="status-badge status-ready_for_pickup"><span class="status-dot"></span>Approved</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#CM9805</td>
-                        <td>Feb 2, 2023</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=12" alt="">
-                                <span>Orlando Diggs</span>
-                            </div>
-                        </td>
-                        <td>Membership Renewal 1 Year</td>
-                        <td>$700</td>
-                        <td>Card</td>
-                        <td><span class="status-badge status-ready_for_pickup"><span class="status-dot"></span>Approved</span></td>
-                    </tr>
-
-                    <tr>
-                        <td>#CM9806</td>
-                        <td>Feb 2, 2023</td>
-                        <td>
-                            <div class="payments-customer">
-                                <img src="https://i.pravatar.cc/32?img=13" alt="">
-                                <span>Andi Lane</span>
-                            </div>
-                        </td>
-                        <td>Personal Training 10 Sessions</td>
-                        <td>$3,200</td>
-                        <td>Card</td>
-                        <td><span class="status-badge status-ready_for_pickup"><span class="status-dot"></span>Approved</span></td>
-                    </tr>
-
+                    <?php foreach ($payments as $payment): ?>
+                        <?php $status = $payment['verification_status'] ?? ''; ?>
+                        <tr>
+                            <td>#<?= htmlspecialchars($payment['id']) ?></td>
+                            <td>&#128337; <?= date('M j, Y g:i A', strtotime($payment['created_at'])) ?></td>
+                            <td>
+                                <div class="payments-customer">
+                                    <span><?= htmlspecialchars($payment['customer_name'] ?? 'Unknown') ?></span>
+                                </div>
+                            </td>
+                            <td>&mdash;</td>
+                            <td>Rs. <?= number_format((float) $payment['amount'], 2) ?></td>
+                            <td><?= htmlspecialchars(ucwords(str_replace('_', ' ', $payment['method'] ?? ''))) ?></td>
+                            <td>
+                                <span class="status-badge <?= $statusClasses[$status] ?? 'status-payment-progress' ?>">
+                                    <span class="status-dot"></span><?= htmlspecialchars(ucwords(str_replace('_', ' ', $status))) ?>
+                                </span>
+                            </td>
+                        </tr>
+                    <?php endforeach; ?>
                 </tbody>
             </table>
         </div>
 
-        <div id="payments-footer">
-            <span id="payments-footer-showing">Showing 1 to 13 of 48 payments</span>
+        <form method="get" id="payments-footer">
+            <span id="payments-footer-showing">
+                Showing <?= $total ? ($page - 1) * $rows + 1 : 0 ?> to <?= min($page * $rows, $total) ?> of <?= $total ?> payments
+            </span>
             <div id="payments-footer-rows">
                 <span>Rows</span>
-                <select id="payments-rows-select">
-                    <option>10</option>
-                    <option selected>16</option>
-                    <option>25</option>
+                <select id="payments-rows-select" name="rows" onchange="this.form.submit()">
+                    <?php foreach ([10, 16, 25] as $option): ?>
+                        <option <?= $option === $rows ? 'selected' : '' ?>><?= $option ?></option>
+                    <?php endforeach; ?>
                 </select>
             </div>
             <div id="payments-pagination">
-                <button id="payments-prev-btn">Previous</button>
-                <button id="page-1" class="page-btn page-btn-active">1</button>
-                <button id="page-2" class="page-btn">2</button>
-                <button id="page-3" class="page-btn">3</button>
-                <span id="payments-page-dots">...</span>
-                <button id="page-4" class="page-btn">4</button>
-                <button id="payments-next-btn">Next</button>
+                <button id="payments-prev-btn" name="page" value="<?= $page - 1 ?>" <?= $page <= 1 ? 'disabled' : '' ?>>Previous</button>
+
+                <?php $last = 0; ?>
+                <?php for ($i = 1; $i <= $totalPages; $i++): ?>
+                    <?php if ($i === 1 || $i === $totalPages || abs($i - $page) <= 1): ?>
+                        <?php if ($i - $last > 1): ?><span id="payments-page-dots">...</span><?php endif; ?>
+                        <button id="page-<?= $i ?>" class="page-btn <?= $i === $page ? 'page-btn-active' : '' ?>" name="page" value="<?= $i ?>"><?= $i ?></button>
+                        <?php $last = $i; ?>
+                    <?php endif; ?>
+                <?php endfor; ?>
+
+                <button id="payments-next-btn" name="page" value="<?= $page + 1 ?>" <?= $page >= $totalPages ? 'disabled' : '' ?>>Next</button>
             </div>
-        </div>
+        </form>
 
     </div>
 </div>

@@ -11,7 +11,7 @@ $router->post('/store/checkout', [StoreController::class, 'placeOrder']);
 // E-Commerce: staff portal — orders
 $router->get('/portal/orders', [OrderController::class, 'showOrdersScreen'], 'manage_orders');
 $router->get('/portal/orders/create', [OrderController::class, 'showCreateOrdeForCustomerScreen'], 'manage_orders');
-$router->post('/portal/orders/create', [OrderController::class, 'createOrderForCustomer'], 'manage_orders');
+$router->post('/portal/orders/create', [OrderController::class, 'createOrderForCustomerByStaff'], 'manage_orders');
 $router->get('/portal/orders/view', [OrderController::class, 'showOrderDetailsScreen'], 'manage_orders');
 $router->post('/portal/orders/advance', [OrderController::class, 'advanceOrderToNextManualStatus'], 'manage_orders');
 $router->post('/portal/orders/cancel', [OrderController::class, 'cancelOrder'], 'manage_orders');
