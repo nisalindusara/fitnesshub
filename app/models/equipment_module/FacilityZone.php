@@ -97,6 +97,22 @@ class FacilityZone extends Model
         $stmt->execute([':id' => $id]);
     }
 
+    /** Every zone with how many of its items are working, need service or are out of order. Open zones first. */
+    public function withEquipmentCounts(): array
+    {
+        return $this->db->query(
+            "SELECT z.id, z.name, z.location, z.capacity, z.description, z.status,
+                    COUNT(e.id) AS total,
+                    COALESCE(SUM(e.status = 'working'), 0) AS working,
+                    COALESCE(SUM(e.status = 'needs_service'), 0) AS needs_service,
+                    COALESCE(SUM(e.status = 'out_of_order'), 0) AS out_of_order
+             FROM facility_zones z
+             LEFT JOIN equipment e ON e.zone_id = z.id
+             GROUP BY z.id, z.name, z.location, z.capacity, z.description, z.status
+             ORDER BY z.status = 'closed', z.name ASC"
+        )->fetchAll(PDO::FETCH_ASSOC);
+    }
+
     public function summary(): array
     {
         $row = $this->db->query(

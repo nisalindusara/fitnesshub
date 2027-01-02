@@ -1,0 +1,171 @@
+/* Scoped under .page-equipment-module-facility-map-index (the layout's <main> on this page).
+   Header, buttons and summary cards come from _equipment.css. */
+
+:where(.page-equipment-module-facility-map-index) .fm-head-actions {
+    display: flex;
+    gap: 8px;
+    flex-wrap: wrap;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-stat__meta {
+    font-size: 13px;
+    color: var(--fh-neutral-870-a55);
+    margin: 6px 0 0;
+}
+
+:where(.page-equipment-module-facility-map-index) .eq-stat--alert .fm-stat__meta {
+    color: var(--fh-red-700);
+}
+
+/* Zone cards */
+:where(.page-equipment-module-facility-map-index) .fm-grid {
+    list-style: none;
+    margin: 0;
+    padding: 0;
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    gap: 16px;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-grid > li {
+    display: flex;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone {
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    background: var(--fh-white);
+    border: 1px solid var(--fh-neutral-870-a10);
+    border-radius: var(--fh-radius-12);
+    padding: 18px;
+    color: inherit;
+    text-decoration: none;
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+}
+
+:where(.page-equipment-module-facility-map-index) a.fm-zone:hover {
+    border-color: var(--fh-neutral-870-a25);
+    box-shadow: 0 2px 8px var(--fh-neutral-870-a06);
+}
+
+:where(.page-equipment-module-facility-map-index) a.fm-zone:focus-visible {
+    outline: 2px solid var(--fh-neutral-870);
+    outline-offset: 2px;
+}
+
+/* A zone with broken equipment */
+:where(.page-equipment-module-facility-map-index) .fm-zone--alert {
+    border-color: var(--fh-red-305);
+    background: var(--fh-red-35);
+}
+
+:where(.page-equipment-module-facility-map-index) a.fm-zone--alert:hover {
+    border-color: var(--fh-red-500);
+}
+
+/* A closed zone is greyed out; its equipment status still shows */
+:where(.page-equipment-module-facility-map-index) .fm-zone--closed:not(.fm-zone--alert) {
+    background: var(--fh-neutral-870-a04);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone--closed .fm-zone__name,
+:where(.page-equipment-module-facility-map-index) .fm-zone--closed .fm-zone__meta {
+    color: var(--fh-neutral-870-a55);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__top {
+    display: flex;
+    justify-content: space-between;
+    align-items: baseline;
+    gap: 12px;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__name {
+    font-size: 17px;
+    font-weight: 600;
+    letter-spacing: -0.01em;
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__state {
+    font-size: 13px;
+    font-weight: 500;
+    white-space: nowrap;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__state--open {
+    color: var(--fh-green-705);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__state--closed {
+    color: var(--fh-neutral-870-a55);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__meta {
+    font-size: 13px;
+    color: var(--fh-neutral-870-a60);
+    margin: -6px 0 0;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__none {
+    font-size: 14px;
+    color: var(--fh-neutral-870-a50);
+    margin: 0;
+}
+
+/* Working / needs service / out of order */
+:where(.page-equipment-module-facility-map-index) .fm-counts {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: 8px;
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-count {
+    border-top: 1px solid var(--fh-neutral-870-a08);
+    padding-top: 10px;
+    color: var(--fh-neutral-870-a45);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-count dt {
+    font-size: 12px;
+    margin: 0;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-count dd {
+    font-size: 20px;
+    font-weight: 700;
+    margin: 2px 0 0;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-count--good {
+    color: var(--fh-green-705);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-count--warn {
+    color: var(--fh-amber-650);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-count--bad {
+    color: var(--fh-red-700);
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-zone__link {
+    margin-top: auto;
+    font-size: 13px;
+    font-weight: 500;
+    color: var(--fh-neutral-870-a70);
+}
+
+:where(.page-equipment-module-facility-map-index) a.fm-zone:hover .fm-zone__link {
+    color: var(--fh-neutral-870);
+    text-decoration: underline;
+}
+
+:where(.page-equipment-module-facility-map-index) .fm-empty {
+    font-size: 14px;
+    color: var(--fh-neutral-870-a55);
+    margin: 0;
+}

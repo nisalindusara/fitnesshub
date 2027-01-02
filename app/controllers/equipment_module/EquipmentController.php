@@ -1,11 +1,11 @@
 <?php
 
 /**
- * Gym equipment (real data) and the facility map (still sample data).
+ * Gym equipment and the facility map.
  *   /portal/equipment               list, search, filter, delete
  *   /portal/equipment/create        add an item
  *   /portal/equipment/edit?id=1     edit an item
- *   /portal/facility-map            how busy each zone is (sample data)
+ *   /portal/facility-map            every zone, open or closed, with its equipment status
  */
 class EquipmentController extends Controller
 {
@@ -95,36 +95,14 @@ class EquipmentController extends Controller
 
     public function showFacilityMapScreen(): void
     {
-        $zones = [
-            ['Cardio zone', 'Ground floor, east', '22 / 30', 'busy'],
-            ['Free weights', 'Ground floor, west', '14 / 25', 'normal'],
-            ['Machines', 'First floor', '6 / 20', 'quiet'],
-            ['Studio A', 'First floor', 'Strength Foundations, 12 / 20', 'class running'],
-            ['Studio C', 'First floor', 'Empty until 5:00 PM', 'quiet'],
-        ];
+        $map = (new FacilityZoneService())->map();
 
-        $tones = ['busy' => 'warning', 'normal' => 'neutral', 'quiet' => 'success', 'class running' => 'neutral'];
-
-        $this->render('staff/preview-screen', 'staff-layout', [
+        $this->render('equipment_module/facility_map/index', 'staff-layout', [
             'pageTitle' => 'Facility Map',
-            'subtitle'  => 'How busy each zone of the gym is right now.',
-            'actions'   => [
-                ['label' => 'Equipment', 'href' => '/portal/equipment', 'permission' => 'manage_equipment'],
-            ],
-            'stats' => [
-                ['label' => 'People in the gym', 'value' => 54, 'meta' => 'Checked in right now'],
-                ['label' => 'Busiest zone', 'value' => 'Cardio', 'meta' => '73% full'],
-                ['label' => 'Classes running', 'value' => 1, 'meta' => 'Studio A'],
-            ],
-            'table' => [
-                'columns' => ['Zone', 'Location', 'In use', 'Right now'],
-                'rows'    => array_map(fn($z) => [
-                    ['text' => $z[0]],
-                    $z[1],
-                    $z[2],
-                    ['tag' => ucfirst($z[3]), 'tone' => $tones[$z[3]]],
-                ], $zones),
-            ],
+            'zones'     => $map['zones'],
+            'summary'   => $map['summary'],
+            // Cards link to the zone's equipment only for staff who can open that page
+            'canManage' => Gate::allows('manage_equipment'),
         ]);
     }
 
