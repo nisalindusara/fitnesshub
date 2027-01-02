@@ -11,6 +11,8 @@
  *  - Every day has five meals (MemberMealService::MEAL_TYPES); each meal has up to three options.
  *  - Every option needs a name; calories and protein are optional whole numbers.
  *  - Saving replaces the member's whole meal plan and marks the request completed.
+ *  - Deleting removes only the meals this instructor wrote. The request stays
+ *    completed, so the member's history is kept; the member sees "Plan removed".
  *
  * Business-rule violations throw InvalidArgumentException.
  */
@@ -59,6 +61,7 @@ class MealPlanRequestService
         return [
             'request'          => $request,
             'plan'             => $plan,
+            'hasOwnPlan'       => $ownMeals > 0,
             // The member already follows a plan someone else wrote; saving will replace it
             'replacesOtherPlan' => $ownMeals === 0 && $this->items->countForMember($memberId) > 0,
         ];
@@ -121,6 +124,19 @@ class MealPlanRequestService
 
         $this->items->replaceForMember((int) $request['member_id'], $instructorId, $rows);
         $this->requests->markCompleted($requestId);
+    }
+
+    /** Deletes this instructor's meal plan for the request's member. Returns the member's name. */
+    public function deletePlan(int $instructorId, int $requestId): string
+    {
+        $request = $this->request($instructorId, $requestId);
+        $name = trim($request['first_name'] . ' ' . $request['last_name']);
+
+        if ($this->items->deleteForMemberByInstructor((int) $request['member_id'], $instructorId) === 0) {
+            throw new InvalidArgumentException("You haven't saved a meal plan for $name, so there is nothing to delete.");
+        }
+
+        return $name;
     }
 
     private function request(int $instructorId, int $requestId): array

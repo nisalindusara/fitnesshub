@@ -235,6 +235,10 @@
   color: var(--fh-emerald-630);
 }
 
+.mr-status--removed {
+  color: var(--color-text-muted);
+}
+
 .mr-actions {
   display: flex;
   gap: 6px;

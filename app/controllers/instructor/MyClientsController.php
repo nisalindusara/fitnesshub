@@ -87,6 +87,50 @@ class MyClientsController extends Controller
         $this->redirect('/portal/clients/workout-plan?member=' . $memberId . '&added=1');
     }
 
+    // ---------- Manage a client (the Manage dialog on each row) ----------
+
+    public function pauseClient(): void
+    {
+        $this->changeClient('paused', fn($service, $instructorId, $memberId) => $service->pause($instructorId, $memberId));
+    }
+
+    public function resumeClient(): void
+    {
+        $this->changeClient('resumed', fn($service, $instructorId, $memberId) => $service->resume($instructorId, $memberId));
+    }
+
+    public function flagClient(): void
+    {
+        $this->changeClient('flagged', fn($service, $instructorId, $memberId) => $service->flag(
+            $instructorId,
+            $memberId,
+            (string) ($_POST['flag_title'] ?? ''),
+            (string) ($_POST['flag_note'] ?? '')
+        ));
+    }
+
+    public function unflagClient(): void
+    {
+        $this->changeClient('unflagged', fn($service, $instructorId, $memberId) => $service->clearFlag($instructorId, $memberId));
+    }
+
+    public function removeClient(): void
+    {
+        $this->changeClient('removed', fn($service, $instructorId, $memberId) => $service->remove($instructorId, $memberId));
+    }
+
+    /** Runs one change, then goes back to My Clients with a message. */
+    private function changeClient(string $done, callable $change): void
+    {
+        try {
+            $name = $change(new ClientRosterService(), (int) $_SESSION['user_id'], (int) ($_POST['member_id'] ?? 0));
+        } catch (InvalidArgumentException $e) {
+            $this->redirect('/portal/clients?error=' . urlencode($e->getMessage()));
+        }
+
+        $this->redirect('/portal/clients?done=' . $done . '&who=' . urlencode($name));
+    }
+
     // ------------------------------------------------------------------
 
     private function listParams(): array
@@ -109,6 +153,16 @@ class MyClientsController extends Controller
         if (isset($_GET['deleted'])) {
             return ['type' => 'success', 'message' => 'Workout plan deleted. The client can no longer see it.'];
         }
-        return null;
+
+        $who = (string) ($_GET['who'] ?? 'Client');
+        $message = match ($_GET['done'] ?? null) {
+            'paused'    => "$who is paused. Their plan is kept; resume them any time.",
+            'resumed'   => "$who is active again.",
+            'flagged'   => "Flag saved for $who.",
+            'unflagged' => "Flag cleared for $who.",
+            'removed'   => "$who is no longer one of your clients. Their workout plan has been kept.",
+            default     => null,
+        };
+        return $message ? ['type' => 'success', 'message' => $message] : null;
     }
 }

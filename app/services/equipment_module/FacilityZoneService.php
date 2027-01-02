@@ -2,16 +2,19 @@
 
 /**
  * Rules for facility zones: what a valid zone looks like, and when one can be deleted.
+ * Also builds the facility map: each zone with its equipment status, and who is in the gym.
  */
 class FacilityZoneService
 {
     public const MAX_CAPACITY = 500;
 
     private FacilityZone $zones;
+    private Attendance $attendance;
 
-    public function __construct(?FacilityZone $zones = null)
+    public function __construct(?FacilityZone $zones = null, ?Attendance $attendance = null)
     {
         $this->zones = $zones ?? new FacilityZone();
+        $this->attendance = $attendance ?? new Attendance();
     }
 
     public function list(string $search, string $status): array
@@ -19,6 +22,36 @@ class FacilityZoneService
         return [
             'zones'   => $this->zones->getAll($search, $status),
             'summary' => $this->zones->summary(),
+        ];
+    }
+
+    /**
+     * The facility map. Attendance only says who is in the gym, not which zone they're in,
+     * so people are one number for the whole gym, not a count per zone.
+     */
+    public function map(): array
+    {
+        $zones = array_map(function (array $zone): array {
+            foreach (['capacity', 'total', 'working', 'needs_service', 'out_of_order'] as $key) {
+                $zone[$key] = (int) $zone[$key];
+            }
+            $zone['is_open'] = $zone['status'] === 'open';
+            return $zone;
+        }, $this->zones->withEquipmentCounts());
+
+        $open = array_filter($zones, fn(array $zone) => $zone['is_open']);
+
+        return [
+            'zones'   => $zones,
+            'summary' => [
+                'people_now'    => $this->attendance->countCheckedInNow(),
+                'zones'         => count($zones),
+                'zones_open'    => count($open),
+                'open_capacity' => array_sum(array_column($open, 'capacity')),
+                'equipment'     => array_sum(array_column($zones, 'total')),
+                'needs_service' => array_sum(array_column($zones, 'needs_service')),
+                'out_of_order'  => array_sum(array_column($zones, 'out_of_order')),
+            ],
         ];
     }
 

@@ -27,6 +27,7 @@ $navItems = [
     ['section' => 'My Work', 'label' => 'Attendance', 'icon' => 'clipboard-check', 'route' => '/portal/attendance', 'permission' => 'manage_attendance', 'requires' => 'view_own_clients'],
     ['section' => 'My Work', 'label' => 'Adherence Tracking', 'icon' => 'activity', 'route' => '/portal/adherence', 'permission' => 'view_adherence', 'requires' => 'view_own_clients'],
     ['section' => 'My Work', 'label' => 'Meal Plan Requests', 'icon' => 'clipboard-list', 'route' => '/portal/meal-plan-requests', 'permission' => 'manage_action_plans', 'requires' => 'view_own_clients'],
+    ['section' => 'My Work', 'label' => 'Exercise Library', 'icon' => 'folder', 'route' => '/portal/exercises', 'permission' => 'manage_action_plans', 'requires' => 'view_own_clients'],
     ['section' => 'My Work', 'label' => 'Messages', 'icon' => 'message-circle', 'route' => '/portal/messages', 'permission' => 'manage_messages', 'requires' => 'view_own_clients'],
 
     // Operations
@@ -63,6 +64,7 @@ $navItems = [
 
     ['section' => 'Operations', 'label' => 'Training', 'icon' => 'clipboard-list', 'children' => [
         ['label' => 'Assigned Plans', 'icon' => 'clipboard-list', 'route' => '/portal/action-plans', 'permission' => 'manage_action_plans'],
+        ['label' => 'Exercise Library', 'icon' => 'folder', 'route' => '/portal/exercises', 'permission' => 'manage_action_plans'],
         ['label' => 'Adherence Tracking', 'icon' => 'activity', 'route' => '/portal/adherence', 'permission' => 'view_adherence'],
     ]],
 

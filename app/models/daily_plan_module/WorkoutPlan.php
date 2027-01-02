@@ -217,4 +217,62 @@ class WorkoutPlan extends Model
             throw $e;
         }
     }
+
+    /**
+     * Plans for the Assigned Plans screen, with member and instructor names.
+     * $instructorId: only that instructor's plans; null = every plan (managers).
+     * is_client: the member is still on that instructor's client list.
+     */
+    public function listForStaff(?int $instructorId): array
+    {
+        $query = "SELECT p.id, p.member_id, p.instructor_id, p.name, p.goal, p.duration_weeks,
+                         p.start_date, p.status, p.published_at, p.updated_at,
+                         m.first_name AS member_first_name, m.last_name AS member_last_name, m.email AS member_email,
+                         i.first_name AS instructor_first_name, i.last_name AS instructor_last_name,
+                         EXISTS (SELECT 1 FROM instructor_clients ic
+                                 WHERE ic.instructor_id = p.instructor_id AND ic.member_id = p.member_id) AS is_client
+                  FROM workout_plans p
+                  JOIN users m ON m.id = p.member_id
+                  JOIN users i ON i.id = p.instructor_id";
+        $params = [];
+
+        if ($instructorId !== null) {
+            $query .= " WHERE p.instructor_id = :instructor_id";
+            $params[':instructor_id'] = $instructorId;
+        }
+
+        $query .= " ORDER BY FIELD(p.status, 'published', 'draft', 'archived'), p.start_date DESC, p.id DESC";
+
+        $stmt = $this->db->prepare($query);
+        $stmt->execute($params);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /**
+     * Members with a published workout plan or a meal plan, for the Adherence screen.
+     * $instructorId: only members with a plan from that instructor; null = everyone (managers).
+     * is_client: the member is on that instructor's client list (always 0 for managers).
+     */
+    public function membersWithPlans(?int $instructorId): array
+    {
+        // Each placeholder used once: PDO can refuse a repeated named parameter
+        $workoutBy = $instructorId !== null ? " AND instructor_id = :instructor_workout" : "";
+        $mealBy = $instructorId !== null ? " AND instructor_id = :instructor_meal" : "";
+        $isClient = $instructorId !== null
+            ? "EXISTS (SELECT 1 FROM instructor_clients ic WHERE ic.member_id = u.id AND ic.instructor_id = :instructor_client)"
+            : "0";
+        $query = "SELECT u.id, u.first_name, u.last_name, u.email, $isClient AS is_client
+                  FROM users u
+                  WHERE u.id IN (SELECT member_id FROM workout_plans WHERE status = 'published'$workoutBy)
+                     OR u.id IN (SELECT member_id FROM meal_plan_items WHERE 1 = 1$mealBy)
+                  ORDER BY u.first_name, u.last_name";
+
+        $stmt = $this->db->prepare($query);
+        $stmt->execute($instructorId !== null
+            ? [':instructor_workout' => $instructorId, ':instructor_meal' => $instructorId, ':instructor_client' => $instructorId]
+            : []);
+
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
 }

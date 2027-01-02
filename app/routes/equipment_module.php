@@ -8,7 +8,7 @@ $router->get('/portal/equipment/edit', [EquipmentController::class, 'edit'], 'ma
 $router->post('/portal/equipment/update', [EquipmentController::class, 'update'], 'manage_equipment');
 $router->post('/portal/equipment/delete', [EquipmentController::class, 'delete'], 'manage_equipment');
 
-// Facility map (sample data for now)
+// Facility map (each zone with its equipment status, and people in the gym now)
 $router->get('/portal/facility-map', [EquipmentController::class, 'showFacilityMapScreen'], 'view_facility_map');
 
 // Facility zones (areas of the gym that equipment is placed in)

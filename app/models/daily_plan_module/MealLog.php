@@ -61,4 +61,26 @@ class MealLog extends Model
         }
         return $byDate;
     }
+
+    /** Meals (e.g. Monday's lunch) the member ticked between two dates, inclusive. One per meal per date. */
+    public function countMealsBetween(int $memberId, string $from, string $to): int
+    {
+        $query = "SELECT COUNT(DISTINCT l.log_date, i.meal_type)
+                  FROM meal_logs l
+                  JOIN meal_plan_items i ON i.id = l.meal_item_id
+                  WHERE l.member_id = :member_id AND l.log_date BETWEEN :from_date AND :to_date";
+
+        $stmt = $this->db->prepare($query);
+        $stmt->execute([':member_id' => $memberId, ':from_date' => $from, ':to_date' => $to]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    public function lastLogDate(int $memberId): ?string
+    {
+        $stmt = $this->db->prepare("SELECT MAX(log_date) FROM meal_logs WHERE member_id = :member_id");
+        $stmt->execute([':member_id' => $memberId]);
+
+        return $stmt->fetchColumn() ?: null;
+    }
 }

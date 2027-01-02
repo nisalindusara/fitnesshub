@@ -2,7 +2,7 @@
 
 /**
  * Builds an instructor's client list (My Clients) and owns the rules for
- * adding a client.
+ * adding, pausing, flagging and removing a client.
  *
  * A client's status is derived, not stored (except 'paused'):
  *  - paused        instructor_clients.status = 'paused'
@@ -81,6 +81,9 @@ class ClientRosterService
                 'email'             => $row['email'],
                 'type'              => $row['client_type'],
                 'type_label'        => self::TYPES[$row['client_type']] ?? $row['client_type'],
+                'is_paused'         => $row['status'] === 'paused',
+                'flag_title'        => $row['flag_title'],
+                'flag_note'         => $row['flag_note'],
                 'created_at'        => $row['created_at'],
                 'program'           => $published['name'] ?? ($draft['name'] ?? 'No plan yet'),
                 'program_meta'      => $this->programMeta($published, $draft, $today),
@@ -162,6 +165,66 @@ class ClientRosterService
         $this->clients->create($instructorId, $memberId, $type);
     }
 
+    public const FLAG_TITLE_MAX = 100;
+    public const FLAG_NOTE_MAX = 255;
+
+    /** Pausing keeps the client and their plan, but they stop counting as active. Returns the client's name. */
+    public function pause(int $instructorId, int $memberId): string
+    {
+        $client = $this->requireClient($instructorId, $memberId);
+        if ($client['status'] === 'paused') {
+            throw new InvalidArgumentException($this->name($client) . ' is already paused.');
+        }
+        $this->clients->setStatus($instructorId, $memberId, 'paused');
+        return $this->name($client);
+    }
+
+    public function resume(int $instructorId, int $memberId): string
+    {
+        $client = $this->requireClient($instructorId, $memberId);
+        if ($client['status'] !== 'paused') {
+            throw new InvalidArgumentException($this->name($client) . ' is not paused.');
+        }
+        $this->clients->setStatus($instructorId, $memberId, 'active');
+        return $this->name($client);
+    }
+
+    /** A short note the instructor sees on the client's row and plan, e.g. an injury. */
+    public function flag(int $instructorId, int $memberId, string $title, string $note): string
+    {
+        $client = $this->requireClient($instructorId, $memberId);
+        $title = trim(preg_replace('/\s+/u', ' ', $title) ?? '');
+        $note = trim($note);
+
+        if ($title === '') {
+            throw new InvalidArgumentException('Give the flag a short title, e.g. Knee injury.');
+        }
+        if (mb_strlen($title) > self::FLAG_TITLE_MAX) {
+            throw new InvalidArgumentException('Flag title must be ' . self::FLAG_TITLE_MAX . ' characters or fewer.');
+        }
+        if (mb_strlen($note) > self::FLAG_NOTE_MAX) {
+            throw new InvalidArgumentException('Flag note must be ' . self::FLAG_NOTE_MAX . ' characters or fewer.');
+        }
+
+        $this->clients->setFlag($instructorId, $memberId, $title, $note === '' ? null : $note);
+        return $this->name($client);
+    }
+
+    public function clearFlag(int $instructorId, int $memberId): string
+    {
+        $client = $this->requireClient($instructorId, $memberId);
+        $this->clients->setFlag($instructorId, $memberId, null, null);
+        return $this->name($client);
+    }
+
+    /** Removes the member from this instructor's clients. Their workout plan and logs are kept. */
+    public function remove(int $instructorId, int $memberId): string
+    {
+        $client = $this->requireClient($instructorId, $memberId);
+        $this->clients->delete($instructorId, $memberId);
+        return $this->name($client);
+    }
+
     public function searchAssignableMembers(int $instructorId, string $term): array
     {
         $term = trim($term);
@@ -172,6 +235,20 @@ class ClientRosterService
     }
 
     // ------------------------------------------------------------------
+
+    private function requireClient(int $instructorId, int $memberId): array
+    {
+        $client = $this->clients->findForInstructor($instructorId, $memberId);
+        if (!$client) {
+            throw new InvalidArgumentException('That member is not one of your clients.');
+        }
+        return $client;
+    }
+
+    private function name(array $client): string
+    {
+        return trim($client['first_name'] . ' ' . $client['last_name']);
+    }
 
     private function applyFilter(array $roster, string $filter): array
     {

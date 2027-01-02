@@ -126,6 +126,7 @@ $adherenceText = fn(array $c) => $c['adherence'] !== null ? $c['adherence'] . '%
                             <th>Adherence</th>
                             <th>Next session</th>
                             <th>Status</th>
+                            <th><span class="mc-visually-hidden">Manage</span></th>
                         </tr>
                     </thead>
                     <tbody>
@@ -141,6 +142,9 @@ $adherenceText = fn(array $c) => $c['adherence'] !== null ? $c['adherence'] . '%
                                         <div>
                                             <a class="mc-primary mc-client-link" href="<?= htmlspecialchars($href) ?>"><?= htmlspecialchars($client['name']) ?></a>
                                             <p class="mc-secondary"><?= htmlspecialchars($client['email']) ?></p>
+                                            <?php if (!empty($client['flag_title'])): ?>
+                                                <p class="mc-flag" title="<?= htmlspecialchars((string) $client['flag_note']) ?>">Flag: <?= htmlspecialchars($client['flag_title']) ?></p>
+                                            <?php endif; ?>
                                         </div>
                                     </div>
                                 </td>
@@ -164,6 +168,15 @@ $adherenceText = fn(array $c) => $c['adherence'] !== null ? $c['adherence'] . '%
                                     <p class="mc-secondary"><?= htmlspecialchars($client['next_session_meta']) ?></p>
                                 </td>
                                 <td><span class="mc-tag <?= $statusClass ?>"><?= $statusLabel ?></span></td>
+                                <td class="mc-manage-cell">
+                                    <button type="button" class="mc-btn mc-btn--sm" data-manage
+                                            data-member="<?= (int) $client['member_id'] ?>"
+                                            data-name="<?= htmlspecialchars($client['name']) ?>"
+                                            data-paused="<?= $client['is_paused'] ? '1' : '0' ?>"
+                                            data-flag-title="<?= htmlspecialchars((string) $client['flag_title']) ?>"
+                                            data-flag-note="<?= htmlspecialchars((string) $client['flag_note']) ?>"
+                                            aria-label="Manage <?= htmlspecialchars($client['name']) ?>">Manage</button>
+                                </td>
                             </tr>
                         <?php endforeach; ?>
                     </tbody>
@@ -179,6 +192,9 @@ $adherenceText = fn(array $c) => $c['adherence'] !== null ? $c['adherence'] . '%
                             <div>
                                 <p class="mc-primary"><?= htmlspecialchars($client['name']) ?></p>
                                 <p class="mc-secondary"><?= htmlspecialchars($client['email']) ?></p>
+                                <?php if (!empty($client['flag_title'])): ?>
+                                    <p class="mc-flag">Flag: <?= htmlspecialchars($client['flag_title']) ?></p>
+                                <?php endif; ?>
                             </div>
                         </div>
                         <div>
@@ -214,6 +230,60 @@ $adherenceText = fn(array $c) => $c['adherence'] !== null ? $c['adherence'] . '%
         </div>
     </section>
 </div>
+
+<!-- Manage a client: opened by the Manage button on a row -->
+<dialog class="mc-dialog" id="mc-manage" aria-labelledby="mc-manage-title">
+    <div class="mc-dialog__head">
+        <h2 class="mc-dialog__title" id="mc-manage-title">Manage client</h2>
+        <button type="button" class="mc-btn mc-btn--square mc-btn--sm" data-close aria-label="Close">&times;</button>
+    </div>
+
+    <section class="mc-dialog__section">
+        <h3 class="mc-dialog__label">Status</h3>
+        <p class="mc-secondary" id="mc-manage-status-text"></p>
+        <form method="post" action="/portal/clients/pause" id="mc-manage-status-form">
+            <input type="hidden" name="member_id">
+            <button type="submit" class="mc-btn mc-btn--sm" id="mc-manage-status-btn">Pause client</button>
+        </form>
+    </section>
+
+    <section class="mc-dialog__section">
+        <h3 class="mc-dialog__label">Flag</h3>
+        <p class="mc-secondary">Something to keep in mind when planning, shown on their row and workout plan.</p>
+        <form method="post" action="/portal/clients/flag" class="mc-dialog__form">
+            <input type="hidden" name="member_id">
+            <label class="mc-dialog__field">
+                <span>Title</span>
+                <input type="text" name="flag_title" id="mc-flag-title" maxlength="<?= ClientRosterService::FLAG_TITLE_MAX ?>" required placeholder="e.g. Knee injury">
+            </label>
+            <label class="mc-dialog__field">
+                <span>Note <span class="mc-secondary">(optional)</span></span>
+                <textarea name="flag_note" id="mc-flag-note" rows="2" maxlength="<?= ClientRosterService::FLAG_NOTE_MAX ?>" placeholder="e.g. No deep squats until cleared by physio"></textarea>
+            </label>
+            <div class="mc-dialog__row">
+                <button type="submit" class="mc-btn mc-btn--sm mc-btn--primary">Save flag</button>
+            </div>
+        </form>
+        <form method="post" action="/portal/clients/unflag" id="mc-unflag-form">
+            <input type="hidden" name="member_id">
+            <button type="submit" class="mc-btn mc-btn--sm mc-btn--link">Clear flag</button>
+        </form>
+    </section>
+
+    <section class="mc-dialog__section">
+        <h3 class="mc-dialog__label">Remove</h3>
+        <p class="mc-secondary">They leave your client list. Their workout plan and history are kept, and you can add them again later.</p>
+        <form method="post" action="/portal/clients/remove" id="mc-remove-form">
+            <input type="hidden" name="member_id">
+            <button type="button" class="mc-btn mc-btn--sm mc-btn--danger-text" id="mc-remove-ask">Remove from my clients</button>
+            <div class="mc-dialog__confirm" id="mc-remove-confirm" hidden>
+                <p>Remove <strong id="mc-remove-name"></strong>?</p>
+                <button type="button" class="mc-btn mc-btn--sm" id="mc-remove-cancel">Keep</button>
+                <button type="submit" class="mc-btn mc-btn--sm mc-btn--danger">Yes, remove</button>
+            </div>
+        </form>
+    </section>
+</dialog>
 
 <script>
     (function () {
@@ -263,5 +333,43 @@ $adherenceText = fn(array $c) => $c['adherence'] !== null ? $c['adherence'] . '%
         }
         try { if (localStorage.getItem('mc-view') === 'grid') setView('grid'); } catch (e) {}
         viewToggle.addEventListener('click', () => setView(view.dataset.view === 'grid' ? 'table' : 'grid'));
+
+        // Manage dialog: one dialog, filled in from the row's button
+        const dialog = document.getElementById('mc-manage');
+        if (dialog && typeof dialog.showModal === 'function') {
+            const statusForm = document.getElementById('mc-manage-status-form');
+            const statusBtn = document.getElementById('mc-manage-status-btn');
+            const statusText = document.getElementById('mc-manage-status-text');
+            const unflagForm = document.getElementById('mc-unflag-form');
+            const removeAsk = document.getElementById('mc-remove-ask');
+            const removeConfirm = document.getElementById('mc-remove-confirm');
+
+            document.querySelectorAll('[data-manage]').forEach(btn => btn.addEventListener('click', () => {
+                const d = btn.dataset;
+                const paused = d.paused === '1';
+                dialog.querySelectorAll('input[name="member_id"]').forEach(input => input.value = d.member);
+                document.getElementById('mc-manage-title').textContent = d.name;
+                document.getElementById('mc-remove-name').textContent = d.name;
+
+                statusForm.action = paused ? '/portal/clients/resume' : '/portal/clients/pause';
+                statusBtn.textContent = paused ? 'Resume client' : 'Pause client';
+                statusText.textContent = paused
+                    ? 'Paused. They don\'t count as an active client and have no sessions scheduled.'
+                    : 'Active. Pause them while they\'re away, injured or on a break.';
+
+                document.getElementById('mc-flag-title').value = d.flagTitle || '';
+                document.getElementById('mc-flag-note').value = d.flagNote || '';
+                unflagForm.hidden = !d.flagTitle;
+
+                removeAsk.hidden = false;
+                removeConfirm.hidden = true;
+                dialog.showModal();
+            }));
+
+            removeAsk.addEventListener('click', () => { removeAsk.hidden = true; removeConfirm.hidden = false; });
+            document.getElementById('mc-remove-cancel').addEventListener('click', () => { removeAsk.hidden = false; removeConfirm.hidden = true; });
+            dialog.querySelector('[data-close]').addEventListener('click', () => dialog.close());
+            dialog.addEventListener('click', e => { if (e.target === dialog) dialog.close(); });
+        }
     })();
 </script>

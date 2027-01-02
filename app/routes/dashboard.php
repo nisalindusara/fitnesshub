@@ -13,6 +13,11 @@ $router->get('/portal/instructor', [InstructorDashboardController::class, 'showI
 $router->get('/portal/clients', [MyClientsController::class, 'showMyClientsScreen'], 'view_own_clients');
 $router->get('/portal/clients/export', [MyClientsController::class, 'exportClients'], 'view_own_clients');
 $router->post('/portal/clients/add', [MyClientsController::class, 'addClient'], 'view_own_clients');
+$router->post('/portal/clients/pause', [MyClientsController::class, 'pauseClient'], 'view_own_clients');
+$router->post('/portal/clients/resume', [MyClientsController::class, 'resumeClient'], 'view_own_clients');
+$router->post('/portal/clients/flag', [MyClientsController::class, 'flagClient'], 'view_own_clients');
+$router->post('/portal/clients/unflag', [MyClientsController::class, 'unflagClient'], 'view_own_clients');
+$router->post('/portal/clients/remove', [MyClientsController::class, 'removeClient'], 'view_own_clients');
 
 // JSON
 $router->get('/api/clients/member-search', [MyClientsController::class, 'searchMembers'], 'view_own_clients');

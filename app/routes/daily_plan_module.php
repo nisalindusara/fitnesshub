@@ -10,6 +10,7 @@ $router->post('/portal/clients/workout-plan/delete', [WorkoutPlanController::cla
 $router->get('/portal/meal-plan-requests', [MealPlanRequestController::class, 'index'], 'manage_action_plans');
 $router->get('/portal/meal-plan-requests/plan', [MealPlanRequestController::class, 'showMealPlanScreen'], 'manage_action_plans');
 $router->post('/portal/meal-plan-requests/save', [MealPlanRequestController::class, 'saveMealPlan'], 'manage_action_plans');
+$router->post('/portal/meal-plan-requests/delete', [MealPlanRequestController::class, 'deleteMealPlan'], 'manage_action_plans');
 
 // Plans across all clients, and how well members stick to them
 $router->get('/portal/action-plans', [ActionPlanController::class, 'showAssignedPlansScreen'], 'manage_action_plans');
@@ -18,6 +19,15 @@ $router->get('/portal/adherence', [ActionPlanController::class, 'showAdherenceSc
 // JSON
 $router->get('/api/workout-plans/previous', [WorkoutPlanController::class, 'previousWorkoutPlan'], 'manage_action_plans');
 $router->post('/api/exercises', [WorkoutPlanController::class, 'addLibraryExercise'], 'manage_action_plans');
+
+// Exercise library: add, edit, remove and restore the exercises plans are built from
+$router->get('/portal/exercises', [ExerciseLibraryController::class, 'index'], 'manage_action_plans');
+$router->get('/portal/exercises/create', [ExerciseLibraryController::class, 'create'], 'manage_action_plans');
+$router->post('/portal/exercises/store', [ExerciseLibraryController::class, 'store'], 'manage_action_plans');
+$router->get('/portal/exercises/edit', [ExerciseLibraryController::class, 'edit'], 'manage_action_plans');
+$router->post('/portal/exercises/update', [ExerciseLibraryController::class, 'update'], 'manage_action_plans');
+$router->post('/portal/exercises/remove', [ExerciseLibraryController::class, 'remove'], 'manage_action_plans');
+$router->post('/portal/exercises/restore', [ExerciseLibraryController::class, 'restore'], 'manage_action_plans');
 
 // Member side of meal plan requests: ask an instructor, then change or cancel while pending
 $router->get('/member/membership/meal-plan/requests', [MemberMealRequestController::class, 'index'], '@member');

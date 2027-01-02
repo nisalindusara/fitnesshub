@@ -101,35 +101,8 @@ class WorkoutPlanService
      */
     public function addLibraryExercise(string $name, string $muscleGroup, string $equipment): array
     {
-        $name = trim(preg_replace('/\s+/', ' ', $name));
-
-        if ($name === '') {
-            throw new InvalidArgumentException('Give the exercise a name.');
-        }
-        if (mb_strlen($name) > 100) {
-            throw new InvalidArgumentException('Exercise name must be 100 characters or fewer.');
-        }
-        if (!in_array($muscleGroup, self::MUSCLE_GROUPS, true)) {
-            throw new InvalidArgumentException('Pick a muscle group.');
-        }
-        if (!in_array($equipment, self::EQUIPMENT, true)) {
-            throw new InvalidArgumentException('Pick the equipment.');
-        }
-
-        $existing = $this->exercises->findByName($name);
-        if ($existing && (int) $existing['is_active'] === 1) {
-            throw new InvalidArgumentException("{$existing['name']} is already in the library.");
-        }
-
-        if ($existing) {
-            $this->exercises->reactivate((int) $existing['id'], $muscleGroup, $equipment);
-            $id = (int) $existing['id'];
-            $name = $existing['name'];
-        } else {
-            $id = $this->exercises->create($name, $muscleGroup, $equipment);
-        }
-
-        return ['id' => $id, 'name' => $name, 'muscle_group' => $muscleGroup, 'equipment' => $equipment];
+        // The library's rules live in ExerciseLibraryService (also used by the Exercise Library page)
+        return (new ExerciseLibraryService($this->exercises))->addFromEditor($name, $muscleGroup, $equipment);
     }
 
     /** Days of the plan before the one being edited, for "Copy last week". */
@@ -160,18 +133,21 @@ class WorkoutPlanService
         $days ??= $this->plans->getDaysWithExercises((int) $publishedPlan['id']);
 
         $yesterday = new DateTimeImmutable('yesterday');
+        $start = new DateTimeImmutable($publishedPlan['start_date']);
         $from = max(
-            new DateTimeImmutable($publishedPlan['start_date']),
+            $start,
             new DateTimeImmutable(substr((string) ($publishedPlan['published_at'] ?? $publishedPlan['created_at']), 0, 10)),
             $yesterday->modify('-' . (self::ADHERENCE_WINDOW_DAYS - 1) . ' days')
         );
+        // Stop at the plan's last day: days after a plan has ended weren't scheduled
+        $to = min($yesterday, $start->modify('+' . ((int) $publishedPlan['duration_weeks'] * 7 - 1) . ' days'));
 
-        if ($from > $yesterday) {
+        if ($from > $to) {
             return null;
         }
 
         $scheduled = 0;
-        for ($date = $from; $date <= $yesterday; $date = $date->modify('+1 day')) {
+        for ($date = $from; $date <= $to; $date = $date->modify('+1 day')) {
             $scheduled += count($days[(int) $date->format('N')]['exercises']);
         }
 
@@ -183,7 +159,7 @@ class WorkoutPlanService
             $memberId,
             (int) $publishedPlan['id'],
             $from->format('Y-m-d'),
-            $yesterday->format('Y-m-d')
+            $to->format('Y-m-d')
         );
 
         return min(100, (int) round($done / $scheduled * 100));

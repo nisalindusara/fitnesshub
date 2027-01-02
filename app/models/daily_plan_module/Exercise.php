@@ -67,4 +67,85 @@ class Exercise extends Model
         $stmt = $this->db->prepare("UPDATE exercises SET is_active = 1, muscle_group = ?, equipment = ? WHERE id = ?");
         $stmt->execute([$muscleGroup, $equipment, $id]);
     }
+
+    /* ---------- Exercise library page ---------- */
+
+    // How many current (draft or published) workout plans use the exercise
+    private const PLAN_COUNT = "(SELECT COUNT(DISTINCT p.id)
+                                 FROM workout_plan_exercises pe
+                                 JOIN workout_plan_days d ON d.id = pe.plan_day_id
+                                 JOIN workout_plans p ON p.id = d.plan_id
+                                 WHERE pe.exercise_id = x.id AND p.status IN ('draft', 'published'))";
+
+    /**
+     * Library rows for the management page, with how many current plans use each.
+     * $filters: search, muscle_group, equipment; $active: true = in the library, false = removed.
+     */
+    public function getForLibrary(array $filters, bool $active): array
+    {
+        $sql = "SELECT x.id, x.name, x.muscle_group, x.equipment, x.is_active, x.created_at,
+                       " . self::PLAN_COUNT . " AS plan_count
+                FROM exercises x
+                WHERE x.is_active = :active";
+        $params = [':active' => $active ? 1 : 0];
+
+        if (($filters['search'] ?? '') !== '') {
+            $sql .= " AND x.name LIKE :search";
+            $params[':search'] = '%' . $filters['search'] . '%';
+        }
+        if (($filters['muscle_group'] ?? '') !== '') {
+            $sql .= " AND x.muscle_group = :muscle_group";
+            $params[':muscle_group'] = $filters['muscle_group'];
+        }
+        if (($filters['equipment'] ?? '') !== '') {
+            $sql .= " AND x.equipment = :equipment";
+            $params[':equipment'] = $filters['equipment'];
+        }
+
+        $sql .= " ORDER BY x.muscle_group, x.name";
+
+        $stmt = $this->db->prepare($sql);
+        $stmt->execute($params);
+        return $stmt->fetchAll(PDO::FETCH_ASSOC);
+    }
+
+    /** One library row (active or removed), with its plan count. */
+    public function findById(int $id): ?array
+    {
+        $stmt = $this->db->prepare(
+            "SELECT x.id, x.name, x.muscle_group, x.equipment, x.is_active, x.created_at,
+                    " . self::PLAN_COUNT . " AS plan_count
+             FROM exercises x
+             WHERE x.id = :id"
+        );
+        $stmt->execute([':id' => $id]);
+        return $stmt->fetch(PDO::FETCH_ASSOC) ?: null;
+    }
+
+    public function update(int $id, string $name, string $muscleGroup, string $equipment): void
+    {
+        $stmt = $this->db->prepare("UPDATE exercises SET name = ?, muscle_group = ?, equipment = ? WHERE id = ?");
+        $stmt->execute([$name, $muscleGroup, $equipment, $id]);
+    }
+
+    /** Removing keeps the row, so plans that already use the exercise still show it. */
+    public function setActive(int $id, bool $active): void
+    {
+        $stmt = $this->db->prepare("UPDATE exercises SET is_active = ? WHERE id = ?");
+        $stmt->execute([$active ? 1 : 0, $id]);
+    }
+
+    /** Counts for the summary cards. */
+    public function librarySummary(): array
+    {
+        $row = $this->db->query(
+            "SELECT COALESCE(SUM(x.is_active = 1), 0) AS active,
+                    COALESCE(SUM(x.is_active = 0), 0) AS removed,
+                    COUNT(DISTINCT CASE WHEN x.is_active = 1 THEN x.muscle_group END) AS muscle_groups,
+                    COALESCE(SUM(x.is_active = 1 AND " . self::PLAN_COUNT . " > 0), 0) AS in_use
+             FROM exercises x"
+        )->fetch(PDO::FETCH_ASSOC) ?: [];
+
+        return array_map('intval', $row + ['active' => 0, 'removed' => 0, 'muscle_groups' => 0, 'in_use' => 0]);
+    }
 }

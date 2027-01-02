@@ -429,3 +429,75 @@
         grid-template-columns: repeat(4, minmax(0, 1fr));
     }
 }
+
+/* ---------- Delete meal plan ---------- */
+
+:where(.page-daily-plan-module-meal-plan) .mp-danger {
+    margin-top: 16px;
+    padding-top: 16px;
+    border-top: 1px solid var(--fh-neutral-870-a08);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-danger__title {
+    margin: 0;
+    font-size: 13px;
+    font-weight: 600;
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-danger__text {
+    margin: 4px 0 10px;
+    font-size: 13px;
+    color: var(--fh-neutral-870-a60);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-btn--danger-text {
+    color: var(--fh-red-700);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-btn--danger-text:hover {
+    background: var(--fh-red-60);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-btn--danger {
+    background: var(--fh-red-600);
+    border-color: var(--fh-red-600);
+    color: var(--fh-white);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-btn--danger:hover {
+    background: var(--fh-red-700);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-dialog {
+    width: min(420px, calc(100vw - 32px));
+    margin: auto;
+    border: none;
+    border-radius: var(--fh-radius-12);
+    padding: 24px;
+    font-family: var(--fh-font-inter);
+    color: var(--fh-neutral-870);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-dialog::backdrop {
+    background: var(--fh-gray-900-a56);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-dialog__title {
+    margin: 0 0 8px;
+    font-size: 18px;
+    font-weight: 700;
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-dialog__text {
+    margin: 0;
+    font-size: 14px;
+    line-height: 1.5;
+    color: var(--fh-neutral-870-a60);
+}
+
+:where(.page-daily-plan-module-meal-plan) .mp-dialog__actions {
+    display: flex;
+    justify-content: flex-end;
+    gap: 8px;
+    margin-top: 20px;
+}

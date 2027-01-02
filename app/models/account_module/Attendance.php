@@ -12,6 +12,14 @@ class Attendance extends Model
         return $stmt->fetch(PDO::FETCH_ASSOC);
     }
 
+    /** Members checked in today and not checked out yet. Older open sessions (forgot to check out) don't count. */
+    public function countCheckedInNow(): int
+    {
+        $query = "SELECT COUNT(DISTINCT user_id) FROM attendance
+                    WHERE check_out_at IS NULL AND check_in_at >= CURDATE()";
+        return (int) $this->db->query($query)->fetchColumn();
+    }
+
     public function checkIn(int $userId, ?int $classSessionId, ?int $recordedBy, string $method = 'manual'): int|false
     {
         $query = "INSERT INTO attendance (user_id, class_session_id, method, recorded_by)

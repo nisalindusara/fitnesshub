@@ -82,4 +82,36 @@ class InstructorClient extends Model
 
         return $stmt->fetchAll(PDO::FETCH_ASSOC);
     }
+
+    /* ---------- Changing a client (My Clients > Manage) ----------
+       Every query includes instructor_id, so an instructor can only change their own clients. */
+
+    /** 'active' or 'paused'. */
+    public function setStatus(int $instructorId, int $memberId, string $status): void
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE instructor_clients SET status = :status
+             WHERE instructor_id = :instructor_id AND member_id = :member_id"
+        );
+        $stmt->execute([':status' => $status, ':instructor_id' => $instructorId, ':member_id' => $memberId]);
+    }
+
+    /** Pass null for both to clear the flag. */
+    public function setFlag(int $instructorId, int $memberId, ?string $title, ?string $note): void
+    {
+        $stmt = $this->db->prepare(
+            "UPDATE instructor_clients SET flag_title = :title, flag_note = :note
+             WHERE instructor_id = :instructor_id AND member_id = :member_id"
+        );
+        $stmt->execute([':title' => $title, ':note' => $note, ':instructor_id' => $instructorId, ':member_id' => $memberId]);
+    }
+
+    /** Ends the instructor-client link only. The member's plans and logs are kept. */
+    public function delete(int $instructorId, int $memberId): void
+    {
+        $stmt = $this->db->prepare(
+            "DELETE FROM instructor_clients WHERE instructor_id = :instructor_id AND member_id = :member_id"
+        );
+        $stmt->execute([':instructor_id' => $instructorId, ':member_id' => $memberId]);
+    }
 }
